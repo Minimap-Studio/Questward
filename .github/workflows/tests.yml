@@ -1,0 +1,83 @@
+name: Tests
+
+# Runs on every PR and on pushes to the two long-lived branches. The `Tests passed`
+# job at the bottom is the single check to require in branch protection on `develop`
+# and `main`. It passes while the repo has no app yet, and starts running lint,
+# typecheck and tests as soon as a package.json appears in ui/ or at the root.
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Node (lint, typecheck, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the Node app
+        id: app
+        run: |
+          # The app lives in ui/ (or at the repo root).
+          if [ -f ui/package.json ]; then dir=ui
+          elif [ -f package.json ]; then dir=.
+          else dir=""
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          [ -n "$dir" ] || echo "No package.json yet, nothing to test."
+
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.dir != ''
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ steps.app.outputs.dir }}/package-lock.json
+
+      - name: Install
+        if: steps.app.outputs.dir != ''
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npm ci
+
+      - name: Lint
+        if: steps.app.outputs.dir != ''
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        if: steps.app.outputs.dir != ''
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: npm run typecheck --if-present
+
+      - name: Test
+        if: steps.app.outputs.dir != ''
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "::warning::package.json has no test script, so nothing was tested."
+          fi
+
+  # Single status check to require in branch protection. Skipped jobs count as success.
+  tests-passed:
+    name: Tests passed
+    needs: [node]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        run: |
+          echo '${{ toJSON(needs) }}'
+          if echo '${{ join(needs.*.result, ' ') }}' | grep -E -q 'failure|cancelled'; then
+            exit 1
+          fi
