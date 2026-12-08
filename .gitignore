@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.vercel/
+.turbo/
+
+# Secrets stay out of git. Commit .env.example with placeholder values instead.
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
