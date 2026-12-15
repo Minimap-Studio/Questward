@@ -98,6 +98,25 @@ describe.each([
   });
 });
 
+describe("when Supabase Auth is unreachable", () => {
+  it.each([
+    ["GET /api/quests", () => list()],
+    ["POST /api/quests", () => post('{"title":"x"}')],
+    ["GET /api/quests/{id}", () => get(QUEST_A)],
+  ])("%s returns 500 without querying", async (_route, call) => {
+    signedIn(null, { name: "AuthRetryableFetchError", status: 503 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await call();
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Something went wrong" });
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(from).not.toHaveBeenCalled();
+    expect(rows).toHaveLength(1);
+  });
+});
+
 describe("signed in", () => {
   it("lists and shows the owner's quests", async () => {
     signedIn(A);

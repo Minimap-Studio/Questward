@@ -43,16 +43,23 @@ function SignInForm() {
 
   return (
     <div className="space-y-8 max-w-xl mx-auto">
-      {searchParams.get("error") && (
-        <div role="alert" className="alert alert-error">
-          That sign-in link did not work or has expired. Request a new one.
+      {isDisabled ? (
+        <div role="status" className="alert alert-success">
+          Check your emails!
         </div>
+      ) : (
+        searchParams.get("error") && (
+          <div role="alert" className="alert alert-error">
+            That sign-in link did not work or has expired. Request a new one.
+          </div>
+        )
       )}
 
       <form className="form-control w-full space-y-4" onSubmit={handleSubmit}>
         <input
           required
           type="email"
+          aria-label="Email address"
           value={email}
           autoComplete="email"
           placeholder="tom@cruise.com"

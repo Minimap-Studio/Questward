@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/libs/api";
 
@@ -10,6 +10,9 @@ const QuestForm = () => {
   const [title, setTitle] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
+  // Pending until the refreshed list has arrived.
+  const [isRefreshing, startRefresh] = useTransition();
+  const isBusy = isSubmitting || isRefreshing;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -17,11 +20,16 @@ const QuestForm = () => {
     setError("");
 
     try {
-      await apiClient.post("/quests", { title });
+      await apiClient.post("/quests", { title }, { skipErrorToast: true });
       setTitle("");
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch (err) {
-      setError(err?.message || "Could not create the quest");
+      // Only a 400 says something the user can act on.
+      setError(
+        err?.response?.status === 400
+          ? err.message
+          : "Could not create the quest. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -37,7 +45,7 @@ const QuestForm = () => {
           placeholder="Quest title"
           // Stops the browser from restoring a draft after reload or Back.
           autoComplete="off"
-          className="input input-bordered grow placeholder:opacity-60"
+          className="input input-bordered grow min-w-0 placeholder:opacity-60"
           value={title}
           readOnly={isSubmitting}
           onChange={(e) => setTitle(e.target.value)}
@@ -45,9 +53,9 @@ const QuestForm = () => {
         <button
           className="btn btn-primary"
           type="submit"
-          disabled={isSubmitting}
+          disabled={isBusy}
         >
-          {isSubmitting && (
+          {isBusy && (
             <span className="loading loading-spinner loading-xs"></span>
           )}
           Add quest

@@ -2,6 +2,13 @@ import axios from "axios";
 import { toast } from "react-hot-toast";
 import { signInPath } from "@/libs/auth/safe-next";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    // Set when the caller shows the error itself.
+    skipErrorToast?: boolean;
+  }
+}
+
 // use this to interact with our own API (/app/api folder) from the front-end side
 // See https://shipfa.st/docs/tutorials/api-call
 const apiClient = axios.create({
@@ -35,7 +42,9 @@ apiClient.interceptors.response.use(
     console.error(error.message);
 
     // Automatically display errors to the user
-    if (error.message) {
+    if (error.config?.skipErrorToast) {
+      // The caller shows it
+    } else if (error.message) {
       toast.error(error.message);
     } else {
       toast.error("something went wrong...");

@@ -38,7 +38,7 @@ export default async function Dashboard() {
         <h1 className="text-3xl md:text-4xl font-extrabold">Quests</h1>
         <QuestForm />
         {quests.length === 0 ? (
-          <p className="opacity-60">No quests yet</p>
+          <p className="opacity-70">No quests yet</p>
         ) : (
           <ul className="space-y-2">
             {quests.map((quest) => (

@@ -1,4 +1,6 @@
+import { Children, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import SessionGuard from "@/components/SessionGuard";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LayoutPrivate from "@/app/dashboard/layout";
 import Dashboard from "@/app/dashboard/page";
@@ -34,6 +36,17 @@ describe("dashboard", () => {
     );
     await expect(Dashboard()).rejects.toThrow("redirect /signin");
     expect(listQuests).not.toHaveBeenCalled();
+  });
+
+  it("gives the session guard the signed-in user's id", async () => {
+    signedIn({ id: "a" });
+
+    const layout = await LayoutPrivate({ children: null });
+
+    const guard = Children.toArray(layout.props.children).find(
+      (child) => isValidElement(child) && child.type === SessionGuard
+    );
+    expect(guard).toMatchObject({ props: { userId: "a" } });
   });
 
   it("shows an empty state", async () => {

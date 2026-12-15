@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { startTransition, Suspense, use, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Login from "@/app/signin/page";
 import ButtonAccount from "@/components/ButtonAccount";
@@ -65,7 +66,7 @@ const respondWith = (status: number, data: unknown) => {
       statusText: "",
     };
     if (status < 400) return response;
-    throw Object.assign(new Error("Request failed"), { response });
+    throw Object.assign(new Error("Request failed"), { config, response });
   };
 };
 
@@ -136,10 +137,11 @@ describe("sign-in", () => {
     );
   });
 
-  it("answers an unknown address like a known one", async () => {
-    mocks.auth.signInWithOtp.mockResolvedValue({
-      error: { message: "Signups not allowed for otp" },
-    });
+  it.each([
+    { message: "Signups not allowed for otp" },
+    { code: "otp_disabled" },
+  ])("answers an unknown address like a known one: %o", async (error) => {
+    mocks.auth.signInWithOtp.mockResolvedValue({ error });
     render(<Login />);
     submit();
 
@@ -147,6 +149,24 @@ describe("sign-in", () => {
       expect(mocks.toast.success).toHaveBeenCalledWith("Check your emails!")
     );
     expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("replaces the link error with a lasting confirmation once sent", async () => {
+    mocks.search.value = "error=link";
+    mocks.auth.signInWithOtp.mockResolvedValue({ error: null });
+    render(<Login />);
+    submit();
+
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Check your emails!"
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("labels the email input", () => {
+    render(<Login />);
+
+    expect(screen.getByLabelText("Email address")).toBeTruthy();
   });
 
   it("keeps the address and stays usable when the request fails", async () => {
@@ -187,16 +207,74 @@ describe("quest form", () => {
     expect(value(input)).toBe("");
   });
 
-  it("keeps the title and shows the error on failure", async () => {
-    respondWith(500, { error: "Something went wrong" });
+  it.each([
+    [500, "Something went wrong"],
+    [undefined, "Network Error"],
+  ])("keeps the title and explains a failure (%s)", async (status, raw) => {
+    if (status) respondWith(status, { error: raw });
+    else
+      apiClient.defaults.adapter = async (config) => {
+        throw Object.assign(new Error(raw), { config });
+      };
     render(<QuestForm />);
     const input = submit();
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Something went wrong"
+      "Could not create the quest. Please try again."
     );
+    expect(mocks.toast.error).not.toHaveBeenCalled();
     expect(value(input)).toBe("Learn to sail");
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's reason for rejected input", async () => {
+    respondWith(400, { error: "Title is too long" });
+    render(<QuestForm />);
+    submit();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Title is too long"
+    );
+    expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("stays busy until the refreshed list arrives", async () => {
+    let finishRefresh: () => void;
+    mocks.refresh.mockImplementation(() => {
+      // Stands in for the router, which suspends the transition.
+      startTransition(() => {
+        setList(
+          new Promise<string>((resolve) => {
+            finishRefresh = () => resolve("done");
+          })
+        );
+      });
+    });
+    let setList: (list: Promise<string>) => void;
+    const initial = Object.assign(Promise.resolve("old"), {
+      status: "fulfilled",
+      value: "old",
+    });
+    const List = () => {
+      const [list, update] = useState<Promise<string>>(initial);
+      setList = update;
+      return <p>{use(list)}</p>;
+    };
+    respondWith(201, { quest: {} });
+    render(
+      <Suspense>
+        <QuestForm />
+        <List />
+      </Suspense>
+    );
+    submit();
+    const button = screen.getByRole<HTMLButtonElement>("button");
+
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
+    expect(button.disabled).toBe(true);
+
+    await act(async () => finishRefresh());
+    await waitFor(() => expect(button.disabled).toBe(false));
   });
 });
 

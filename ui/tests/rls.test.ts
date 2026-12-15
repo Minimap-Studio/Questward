@@ -142,7 +142,7 @@ describe("quests row-level security", () => {
     );
   });
 
-  it.each(["", "   ", "x".repeat(201)])(
+  it.each(["", "   ", "x".repeat(201), "x" + " ".repeat(200)])(
     "rejects the title %j",
     async (title) => {
       await actAs("authenticated", A);

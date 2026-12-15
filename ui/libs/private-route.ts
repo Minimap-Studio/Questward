@@ -27,6 +27,13 @@ export async function withUser(
       error,
     } = await supabase.auth.getUser();
 
+    // Auth being unreachable says nothing about the session: a 401 would send
+    // the browser to sign-in and lose what the user typed.
+    if (error?.name === "AuthRetryableFetchError") {
+      console.error("Could not verify the session", error.status);
+      return privateJson({ error: "Something went wrong" }, 500);
+    }
+
     if (error || !user) {
       return privateJson({ error: "Unauthorized" }, 401);
     }
