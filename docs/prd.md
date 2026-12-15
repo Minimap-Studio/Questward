@@ -1,9 +1,9 @@
 # Questward product spec
 
-> This file is the source of truth devloop reads before refining or building anything. It is empty on purpose. Until it is filled in, devloop will ask you product questions on tasks instead of guessing. Fill in the parts a task depends on; it does not need to be finished first.
+> This file is the source of truth devloop reads before refining or building anything. Each PR adds the product decisions it settles, so this file matches what is built on `develop`. Sections still holding placeholder text are undecided: devloop asks product questions on tasks instead of guessing. Fill in the parts a task depends on; it does not need to be finished first.
 
 ## Summary
-One paragraph: what Questward is, who it is for, and the problem it solves.
+Questward helps people pursue long-term ambitions, not manage a global to-do list. A **quest** is an ambition, a **stage** is a developmental focus within it, a **subquest** is a bounded project, and a **milestone** is an observable outcome. A user may have only one primary and one optional secondary subquest active at a time, across all their quests.
 
 ## Users and jobs to be done
 - Who uses it, and what are they trying to get done?
@@ -11,20 +11,40 @@ One paragraph: what Questward is, who it is for, and the problem it solves.
 ## MVP scope
 What must exist at launch. One line per capability. Link each to the Todoist tasks that build it.
 
+- Private sign-in and per-user quests (B001).
+
 ## Out of scope for the MVP
 What is deliberately left for v1 and v2.
+
+- Social login, passwords and self-service sign-up (B001).
+- Subscription permissions (B001).
 
 ## Key flows
 Sign-up and sign-in, the core loop, payment if any. One short section per flow, with the states a screen can be in.
 
+### Sign-in and private access (B001)
+- **Invite-only.** Accounts are created by the owner in the Supabase dashboard. Signing in never creates an account, and sign-ups are disabled in Supabase.
+- **Email magic link only.** There is no Google or password sign-in. An unknown address gets the same "Check your emails!" message as a known one, so the form doesn't reveal who has an account. Other failures show an error and keep the typed address.
+- **Private area.** Everything under `/dashboard` is private. A signed-out visit goes to `/signin` and, after signing in, returns to the page that was asked for. Only destinations inside `/dashboard` are honored; anything else lands on `/dashboard`. A failed or expired link returns to `/signin` with an error.
+- **Sessions.** A refresh keeps a valid session. Sign-out does a full page load, so no quest content or unsent text survives, even through the Back button. If the signed-in account changes or signs out in another tab, an open private page reloads or goes to sign-in.
+- **Dashboard (first version).** A "Quests" list, newest first, with a "No quests yet" empty state and a title form (idle, submitting, error). A failed save keeps what was typed.
+
 ## Data model
 The main entities and how they relate. Note which data is personal.
+
+- **Ownership rule.** Every user-owned record belongs to exactly one user, taken from the signed-in session, never from submitted data. Row-level security enforces it in the database, and nested records must share their parent's owner. Each task that adds a table adds its own security rules and cross-user tests.
+- **Quest** (B001, extended by B002): title (1–200 characters, not just spaces), created date. Personal. Deleting a user deletes their quests.
+- **API behavior.** Signed out: 401. Another user's record or a missing one: the same 404, so ids can't be probed. Invalid input: 400. Stale state or capacity conflicts: 409.
 
 ## Pricing and plans
 Plans, limits, prices, trial rules.
 
 ## Integrations and accounts
 External services the product needs, and who owns each account.
+
+- **Supabase** (Postgres and Auth, including its built-in email sender for magic links). The owner creates the project, applies the migrations, disables sign-ups, adds users, and sets the redirect URLs for `/api/auth/callback` on localhost, preview and production.
+- **Vercel** for deploys, with the project root at `ui/`. The owner sets `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` there.
+- **PostHog** for analytics (not set up yet).
 
 ## Copy and brand
 Name, tone, and where the final copy lives.
