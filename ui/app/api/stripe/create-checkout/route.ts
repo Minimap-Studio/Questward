@@ -1,5 +1,6 @@
 import { createCheckout } from "@/libs/stripe";
 import { createClient } from "@/libs/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
 // This function is used to create a Stripe Checkout Session (one-time payment or subscription)
@@ -37,7 +38,8 @@ export async function POST(req: NextRequest) {
 
     const { priceId, mode, successUrl, cancelUrl } = body;
 
-    const { data } = await supabase
+    // `profiles` has no migration yet, so it is not in the Database types.
+    const { data } = await (supabase as unknown as SupabaseClient)
       .from("profiles")
       .select("*")
       .eq("id", user?.id)
