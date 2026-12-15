@@ -20,9 +20,9 @@ To answer a question devloop asked, add a comment on the Todoist task. See `apc-
 
 ## One-time setup
 
-- [ ] Create `develop` from `main`, or let devloop create it on its first run.
+- [x] Create `develop` from `main`, or let devloop create it on its first run.
 - [ ] Branch protection on `main` and `develop`: require a PR, require the **Tests passed** check, block force pushes.
 - [ ] Repository secret `CLAUDE_CODE_OAUTH_TOKEN`, used by the Claude PR review workflow (`claude setup-token` makes one).
-- [ ] Commit the app in `ui/` as normal files: delete `ui/.git` first, or it becomes an embedded repository that GitHub cannot clone. ShipFast is a paid, private codebase, so keep this repo private.
+- [x] Commit the app in `ui/` as normal files: delete `ui/.git` first, or it becomes an embedded repository that GitHub cannot clone. ShipFast is a paid, private codebase, so keep this repo private.
 - [ ] Decide database and auth (the boilerplate ships with MongoDB and NextAuth) and record it in `docs/prd.md` and `CLAUDE.md`.
 - [ ] Fill in `docs/prd.md`.
