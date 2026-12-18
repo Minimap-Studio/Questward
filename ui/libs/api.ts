@@ -1,7 +1,13 @@
 import axios from "axios";
 import { toast } from "react-hot-toast";
-import { redirect } from "next/navigation";
-import config from "@/config";
+import { signInPath } from "@/libs/auth/safe-next";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    // Set when the caller shows the error itself.
+    skipErrorToast?: boolean;
+  }
+}
 
 // use this to interact with our own API (/app/api folder) from the front-end side
 // See https://shipfa.st/docs/tutorials/api-call
@@ -18,9 +24,10 @@ apiClient.interceptors.response.use(
 
     if (error.response?.status === 401) {
       // User not auth, ask to re login
-      toast.error("Please login");
-      // Sends the user to the login page
-      redirect(config.auth.loginUrl);
+      message = "Please login";
+      // Full page load to sign-in, which brings the user back here afterwards
+      const { pathname, search } = window.location;
+      window.location.assign(signInPath(pathname + search));
     } else if (error.response?.status === 403) {
       // User not authorized, must subscribe/purchase/pick a plan
       message = "Pick a plan to use this feature";
@@ -35,7 +42,9 @@ apiClient.interceptors.response.use(
     console.error(error.message);
 
     // Automatically display errors to the user
-    if (error.message) {
+    if (error.config?.skipErrorToast) {
+      // The caller shows it
+    } else if (error.message) {
       toast.error(error.message);
     } else {
       toast.error("something went wrong...");

@@ -15,5 +15,7 @@ export const config = {
      * Feel free to modify this pattern to include more paths.
      */
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Private pages are guarded even when the path looks like an image.
+    "/dashboard/:path*",
   ],
 };
