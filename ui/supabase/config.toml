@@ -1,0 +1,12 @@
+# Supabase CLI project settings. Only what differs from the CLI defaults.
+project_id = "questward"
+
+[api]
+schemas = ["public"]
+
+[db]
+major_version = 17
+
+[auth]
+# Invite-only: the owner creates accounts in the dashboard.
+enable_signup = false
