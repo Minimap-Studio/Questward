@@ -11,7 +11,7 @@ const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const QUEST_A = "11111111-1111-4111-8111-111111111111";
 const MISSING = "22222222-2222-4222-8222-222222222222";
 
-type Row = { id: string; user_id: string; title: string; created_at: string };
+type Row = { id: string; owner_id: string; title: string; created_at: string };
 
 let rows: Row[];
 let from: ReturnType<typeof vi.fn>;
@@ -34,7 +34,7 @@ function query() {
     },
     order: async () => respond(result.map(pick)),
     maybeSingle: async () => respond(result[0] ? pick(result[0]) : null),
-    insert: (values: { user_id: string; title: string }) => {
+    insert: (values: { owner_id: string; title: string }) => {
       const row = { id: MISSING, created_at: "2026-12-14", ...values };
       rows.push(row);
       result = [row];
@@ -69,7 +69,7 @@ const get = (id: string) =>
 
 beforeEach(() => {
   rows = [
-    { id: QUEST_A, user_id: A, title: "A's quest", created_at: "2026-12-13" },
+    { id: QUEST_A, owner_id: A, title: "A's quest", created_at: "2026-12-13" },
   ];
   failure = null;
   from = vi.fn(query);
@@ -143,7 +143,7 @@ describe("signed in", () => {
 
     expect(res.status).toBe(201);
     expect((await res.json()).quest.title).toBe("Learn to sail");
-    expect(rows[1].user_id).toBe(B);
+    expect(rows[1].owner_id).toBe(B);
   });
 
   it("accepts 200 characters, counting an emoji as one", async () => {
@@ -174,7 +174,7 @@ describe("signed in", () => {
     ["a blank title", '{"title":"   "}'],
     ["a long title", JSON.stringify({ title: "x".repeat(201) })],
     ["a NUL character", JSON.stringify({ title: "a\u0000" })],
-    ["a submitted owner", JSON.stringify({ title: "x", user_id: A })],
+    ["a submitted owner", JSON.stringify({ title: "x", owner_id: A })],
   ])("returns 400 for %s and writes nothing", async (_name, body) => {
     signedIn(B);
 
