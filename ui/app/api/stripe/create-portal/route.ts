@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { createClient } from "@/libs/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createCustomerPortal } from "@/libs/stripe";
 
 export async function POST(req: NextRequest) {
@@ -25,7 +26,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data } = await supabase
+    // `profiles` has no migration yet, so it is not in the Database types.
+    const { data } = await (supabase as unknown as SupabaseClient)
       .from("profiles")
       .select("*")
       .eq("id", user?.id)
