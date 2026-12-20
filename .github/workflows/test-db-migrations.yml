@@ -1,16 +1,16 @@
 name: Test DB Migrations
 
-# Replays ui/supabase/migrations on a real local Supabase stack (Postgres 17 plus GoTrue,
+# Replays supabase/migrations on a real local Supabase stack (Postgres 17 plus GoTrue,
 # so auth.users exists), then rolls them all back and replays them again. This
 # complements the PGlite tests in ui/tests/db, which run in the Tests workflow.
 #
-# It needs ui/supabase/config.toml, which is committed project config. Its
+# It needs supabase/config.toml, which is committed project config. Its
 # db.major_version should match the hosted project.
 
 on:
   pull_request:
     paths:
-      - 'ui/supabase/**'
+      - 'supabase/**'
       - '.github/workflows/test-db-migrations.yml'
 
 concurrency:
@@ -28,10 +28,6 @@ jobs:
     name: Apply migrations to local Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
-    defaults:
-      run:
-        working-directory: ui
 
     steps:
       # This repository uses the SHA-256 object format. actions/checkout runs
@@ -57,7 +53,7 @@ jobs:
       - name: Check for supabase/config.toml
         run: |
           if [ ! -f supabase/config.toml ]; then
-            echo "::error::ui/supabase/config.toml is missing. Commit it so CI and production use the same Postgres version and auth settings."
+            echo "::error::supabase/config.toml is missing. Commit it so CI and production use the same Postgres version and auth settings."
             exit 1
           fi
 
@@ -71,7 +67,7 @@ jobs:
           # `supabase db push` refuses to apply a migration older than the newest one already
           # applied ("found local migration files to be inserted before the last migration"),
           # so a new file must sort after every file on the base branch.
-          dir=ui/supabase/migrations
+          dir=supabase/migrations
           [ -d "$dir" ] || { echo "::error::$dir not found"; exit 1; }
           status=0
           dups=$(ls "$dir" | cut -d_ -f1 | sort | uniq -d)

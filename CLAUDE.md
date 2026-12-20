@@ -33,4 +33,4 @@ The boilerplate starts with no `typecheck` or `test` script and no test runner. 
 
 ## Stack
 
-Next.js (App Router) and TypeScript from the ShipFast boilerplate, in `ui/`. The database and auth are Supabase (Postgres, and magic-link sign-in through Supabase Auth, invite-only). The boilerplate's MongoDB and NextAuth are not used. Deploys are on Vercel with the project root at `ui/`. Schema changes are SQL migrations in `ui/supabase/migrations/`, and every user-owned table needs row-level security and cross-user tests. Tests run on Vitest, with RLS tested in PGlite. Resend and PostHog are still only planned; see `docs/prd.md`.
+Next.js (App Router) and TypeScript from the ShipFast boilerplate, in `ui/`. The database and auth are Supabase (Postgres, and magic-link sign-in through Supabase Auth, invite-only). The boilerplate's MongoDB and NextAuth are not used. Deploys are on Vercel with the project root at `ui/`. Schema changes are SQL migrations in `supabase/migrations/`, and every user-owned table needs row-level security and cross-user tests. Tests run on Vitest, with RLS tested in PGlite. Resend and PostHog are still only planned; see `docs/prd.md`.

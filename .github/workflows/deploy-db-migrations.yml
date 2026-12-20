@@ -14,7 +14,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'ui/supabase/migrations/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/deploy-db-migrations.yml'
   workflow_dispatch:
 
@@ -35,10 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production-db
-
-    defaults:
-      run:
-        working-directory: ui
 
     steps:
       # See the note in test-db-migrations.yml: actions/checkout cannot fetch from a
