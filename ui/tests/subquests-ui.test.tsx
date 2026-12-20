@@ -581,7 +581,7 @@ describe("the subquest page", () => {
       expect(screen.getByText("Dropped issue three")).toBeInTheDocument();
       expect(screen.getByText("Issue link")).toBeInTheDocument();
       expect(screen.getByText(/Completed with 2 milestones still pending/)).toBeInTheDocument();
-      expect(screen.getAllByText("pending")).toHaveLength(2);
+      expect(screen.getAllByText("Pending")).toHaveLength(2);
     });
 
     it("shows evidence as plain text, never as markup or a link", async () => {
