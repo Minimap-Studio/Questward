@@ -45,7 +45,7 @@ export async function listQuests(
   const { data, error } = await supabase
     .from("quests")
     .select(COLUMNS)
-    .eq("user_id", userId)
+    .eq("owner_id", userId)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -61,7 +61,7 @@ export async function getQuest(
     .from("quests")
     .select(COLUMNS)
     .eq("id", id)
-    .eq("user_id", userId)
+    .eq("owner_id", userId)
     .maybeSingle();
 
   if (error) throw error;
@@ -75,7 +75,7 @@ export async function createQuest(
 ): Promise<Quest> {
   const { data, error } = await supabase
     .from("quests")
-    .insert({ title, user_id: userId })
+    .insert({ title, owner_id: userId })
     .select(COLUMNS)
     .single();
 

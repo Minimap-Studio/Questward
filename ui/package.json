@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:types": "supabase gen types typescript --local --schema public > types/database.ts"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.0",

@@ -1,5 +1,6 @@
 // Hand-written in the format of `supabase gen types typescript`, to match
-// supabase/migrations. Regenerate with the CLI once a project is linked.
+// supabase/migrations. tests/db/types.test.ts fails when it drifts from the
+// schema. Regenerate with `npm run db:types` once the Supabase CLI is set up.
 
 export type Json =
   | string
@@ -12,30 +13,400 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      milestones: {
+        Row: {
+          completed_at: string | null;
+          created_at: string;
+          id: string;
+          outcome: string;
+          owner_id: string;
+          position: number;
+          revision: number;
+          subquest_id: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          completed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          outcome: string;
+          owner_id?: string;
+          position: number;
+          revision?: number;
+          subquest_id: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          completed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          outcome?: string;
+          owner_id?: string;
+          position?: number;
+          revision?: number;
+          subquest_id?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "milestones_subquest_fkey";
+            columns: ["subquest_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "subquests";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
+      quest_stages: {
+        Row: {
+          assessed_available: boolean;
+          completed_at: string | null;
+          created_at: string;
+          id: string;
+          owner_id: string;
+          pilot_suggestion: string | null;
+          position: number;
+          purpose: string | null;
+          quest_id: string;
+          revision: number;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          assessed_available?: boolean;
+          completed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          pilot_suggestion?: string | null;
+          position: number;
+          purpose?: string | null;
+          quest_id: string;
+          revision?: number;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          assessed_available?: boolean;
+          completed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          pilot_suggestion?: string | null;
+          position?: number;
+          purpose?: string | null;
+          quest_id?: string;
+          revision?: number;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quest_stages_quest_fkey";
+            columns: ["quest_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "quests";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
       quests: {
+        Row: {
+          audience: string | null;
+          created_at: string;
+          current_stage_id: string | null;
+          deadline: string | null;
+          id: string;
+          owner_id: string;
+          purpose: string | null;
+          revision: number;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          audience?: string | null;
+          created_at?: string;
+          current_stage_id?: string | null;
+          deadline?: string | null;
+          id?: string;
+          owner_id?: string;
+          purpose?: string | null;
+          revision?: number;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          audience?: string | null;
+          created_at?: string;
+          current_stage_id?: string | null;
+          deadline?: string | null;
+          id?: string;
+          owner_id?: string;
+          purpose?: string | null;
+          revision?: number;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quests_current_stage_fkey";
+            columns: ["current_stage_id", "id"];
+            isOneToOne: false;
+            referencedRelation: "quest_stages";
+            referencedColumns: ["id", "quest_id"];
+          },
+        ];
+      };
+      skills: {
         Row: {
           created_at: string;
           id: string;
-          title: string;
-          user_id: string;
+          name: string;
+          owner_id: string;
+          revision: number;
+          updated_at: string;
         };
         Insert: {
           created_at?: string;
           id?: string;
-          title: string;
-          user_id?: string;
+          name: string;
+          owner_id?: string;
+          revision?: number;
+          updated_at?: string;
         };
         Update: {
           created_at?: string;
           id?: string;
-          title?: string;
-          user_id?: string;
+          name?: string;
+          owner_id?: string;
+          revision?: number;
+          updated_at?: string;
         };
         Relationships: [];
       };
+      stage_criteria: {
+        Row: {
+          assessed_at: string | null;
+          assessment: string;
+          created_at: string;
+          description: string;
+          id: string;
+          owner_id: string;
+          position: number;
+          revision: number;
+          stage_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          assessed_at?: string | null;
+          assessment?: string;
+          created_at?: string;
+          description: string;
+          id?: string;
+          owner_id?: string;
+          position: number;
+          revision?: number;
+          stage_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          assessed_at?: string | null;
+          assessment?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          owner_id?: string;
+          position?: number;
+          revision?: number;
+          stage_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stage_criteria_stage_fkey";
+            columns: ["stage_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "quest_stages";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
+      stage_skills: {
+        Row: {
+          created_at: string;
+          id: string;
+          owner_id: string;
+          skill_id: string;
+          stage_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          skill_id: string;
+          stage_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          skill_id?: string;
+          stage_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stage_skills_skill_fkey";
+            columns: ["skill_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "skills";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "stage_skills_stage_fkey";
+            columns: ["stage_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "quest_stages";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
+      subquest_dependencies: {
+        Row: {
+          created_at: string;
+          depends_on_id: string;
+          id: string;
+          owner_id: string;
+          subquest_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          depends_on_id: string;
+          id?: string;
+          owner_id?: string;
+          subquest_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          depends_on_id?: string;
+          id?: string;
+          owner_id?: string;
+          subquest_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subquest_dependencies_depends_on_fkey";
+            columns: ["depends_on_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "subquests";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "subquest_dependencies_subquest_fkey";
+            columns: ["subquest_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "subquests";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
+      subquests: {
+        Row: {
+          active_role: string | null;
+          created_at: string;
+          deadline: string | null;
+          effort: string | null;
+          id: string;
+          importance: string | null;
+          outcome: string;
+          owner_id: string;
+          quest_id: string;
+          revision: number;
+          stage_id: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          active_role?: string | null;
+          created_at?: string;
+          deadline?: string | null;
+          effort?: string | null;
+          id?: string;
+          importance?: string | null;
+          outcome: string;
+          owner_id?: string;
+          quest_id: string;
+          revision?: number;
+          stage_id: string;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          active_role?: string | null;
+          created_at?: string;
+          deadline?: string | null;
+          effort?: string | null;
+          id?: string;
+          importance?: string | null;
+          outcome?: string;
+          owner_id?: string;
+          quest_id?: string;
+          revision?: number;
+          stage_id?: string;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subquests_quest_fkey";
+            columns: ["quest_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "quests";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "subquests_stage_fkey";
+            columns: ["stage_id", "quest_id"];
+            isOneToOne: false;
+            referencedRelation: "quest_stages";
+            referencedColumns: ["id", "quest_id"];
+          },
+        ];
+      };
     };
     Views: {
-      [_ in never]: never;
+      quest_stage_display: {
+        Row: {
+          assessed_available: boolean | null;
+          completed_at: string | null;
+          created_at: string | null;
+          display_status: string | null;
+          id: string | null;
+          owner_id: string | null;
+          pilot_suggestion: string | null;
+          position: number | null;
+          purpose: string | null;
+          quest_id: string | null;
+          revision: number | null;
+          title: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       [_ in never]: never;

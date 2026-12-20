@@ -1,0 +1,169 @@
+// The migrations apply to an empty database, each rollback undoes exactly its
+// migration, and up, down, up lands on the same schema.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, describe, expect, it } from "vitest";
+import {
+  emptyDb,
+  migratedDb,
+  migrateDown,
+  migrateUp,
+  migrationNames,
+  rollbackNames,
+} from "./helpers";
+
+// Everything a migration can change that matters, as comparable text.
+async function snapshot(db: PGlite) {
+  await db.exec("reset role");
+  const lines: string[] = [];
+  const add = async (label: string, sql: string) => {
+    const { rows } = await db.query<{ line: string }>(sql);
+    for (const row of rows) lines.push(`${label}: ${row.line}`);
+  };
+  const pub = "'public'::regnamespace";
+
+  await add(
+    "relation",
+    `select relname || ' ' || relkind::text || ' rls=' || relrowsecurity::text
+       || ' opts=' || coalesce(reloptions::text, '') as line
+     from pg_class where relnamespace = ${pub} and relkind in ('r', 'v', 'S') order by 1`
+  );
+  await add(
+    "column",
+    `select c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+       || ' notnull=' || a.attnotnull::text
+       || ' default=' || coalesce(pg_get_expr(d.adbin, d.adrelid), '') as line
+     from pg_attribute a
+     join pg_class c on c.oid = a.attrelid
+     left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     where c.relnamespace = ${pub} and c.relkind in ('r', 'v')
+       and a.attnum > 0 and not a.attisdropped order by 1`
+  );
+  await add(
+    "constraint",
+    `select conrelid::regclass::text || ' ' || conname || ' ' || pg_get_constraintdef(oid) as line
+     from pg_constraint where connamespace = ${pub} order by 1`
+  );
+  await add("index", `select indexdef as line from pg_indexes where schemaname = 'public' order by 1`);
+  await add(
+    "policy",
+    `select tablename || ' ' || policyname || ' ' || cmd || ' ' || roles::text
+       || ' using=' || coalesce(qual, '') || ' check=' || coalesce(with_check, '') as line
+     from pg_policies where schemaname = 'public' order by 1`
+  );
+  await add(
+    "trigger",
+    `select pg_get_triggerdef(t.oid) as line from pg_trigger t
+     join pg_class c on c.oid = t.tgrelid
+     where c.relnamespace = ${pub} and not t.tgisinternal order by 1`
+  );
+  await add(
+    "function",
+    `select proname || ' secdef=' || prosecdef::text || ' config=' || coalesce(proconfig::text, '') as line
+     from pg_proc where pronamespace = ${pub} order by 1`
+  );
+  await add(
+    "view",
+    `select viewname || ' ' || definition as line from pg_views where schemaname = 'public' order by 1`
+  );
+  await add(
+    "grant",
+    `select table_name || ' ' || grantee || ' ' || privilege_type as line
+     from information_schema.role_table_grants
+     where table_schema = 'public' and grantee in ('anon', 'authenticated') order by 1`
+  );
+  return lines;
+}
+
+const dbs: PGlite[] = [];
+const track = <T extends PGlite>(db: T) => (dbs.push(db), db);
+afterAll(() => Promise.all(dbs.map((db) => db.close())));
+
+describe("migrations", () => {
+  it("pair every migration with a rollback script", () => {
+    expect(rollbackNames()).toEqual(migrationNames());
+  });
+
+  it("apply cleanly, in order, to an empty database", async () => {
+    const db = track(await emptyDb());
+    for (const name of migrationNames()) await migrateUp(db, name);
+
+    await db.exec("reset role");
+    const { rows } = await db.query<{ relname: string }>(
+      `select relname from pg_class
+       where relnamespace = 'public'::regnamespace and relkind in ('r', 'v')
+       order by relname`
+    );
+    expect(rows.map((row) => row.relname)).toEqual([
+      "milestones",
+      "quest_stage_display",
+      "quest_stages",
+      "quests",
+      "skills",
+      "stage_criteria",
+      "stage_skills",
+      "subquest_dependencies",
+      "subquests",
+    ]);
+  }, 30_000);
+
+  it("index every foreign key and every owner_id", async () => {
+    const db = track(await migratedDb());
+
+    // A foreign key is indexed when some index starts with its first column.
+    const { rows: unindexed } = await db.query<{ line: string }>(
+      `select c.conrelid::regclass || ' ' || c.conname as line
+       from pg_constraint c
+       where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+         and not exists (
+           select 1 from pg_index i
+           where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]
+         )`
+    );
+    expect(unindexed).toEqual([]);
+
+    const { rows: noOwnerIndex } = await db.query<{ relname: string }>(
+      `select c.relname from pg_class c
+       join pg_attribute a on a.attrelid = c.oid and a.attname = 'owner_id'
+       where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+         and not exists (
+           select 1 from pg_index i where i.indrelid = c.oid and i.indkey[0] = a.attnum
+         )`
+    );
+    expect(noOwnerIndex).toEqual([]);
+  }, 30_000);
+
+  it("keep functions security invoker with an empty search path", async () => {
+    const db = track(await migratedDb());
+    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[] }>(
+      `select proname, prosecdef, proconfig from pg_proc
+       where pronamespace = 'public'::regnamespace`
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.prosecdef, row.proname).toBe(false);
+      expect(row.proconfig, row.proname).toContain('search_path=""');
+    }
+  }, 30_000);
+
+  it("roll back one at a time, then apply again, to the same schema", async () => {
+    const db = track(await emptyDb());
+    const names = migrationNames();
+
+    // snapshots[k] is the schema after the first k migrations.
+    const snapshots = [await snapshot(db)];
+    for (const name of names) {
+      await migrateUp(db, name);
+      snapshots.push(await snapshot(db));
+    }
+
+    for (let k = names.length; k >= 1; k--) {
+      await migrateDown(db, names[k - 1]);
+      expect(await snapshot(db), `after rolling back ${names[k - 1]}`).toEqual(
+        snapshots[k - 1]
+      );
+    }
+
+    for (const name of names) await migrateUp(db, name);
+    expect(await snapshot(db)).toEqual(snapshots[names.length]);
+  }, 60_000);
+});

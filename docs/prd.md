@@ -33,7 +33,18 @@ Sign-up and sign-in, the core loop, payment if any. One short section per flow, 
 The main entities and how they relate. Note which data is personal.
 
 - **Ownership rule.** Every user-owned record belongs to exactly one user, taken from the signed-in session, never from submitted data. Row-level security enforces it in the database, and nested records must share their parent's owner. Each task that adds a table adds its own security rules and cross-user tests.
-- **Quest** (B001, extended by B002): title (1–200 characters, not just spaces), created date. Personal. Deleting a user deletes their quests.
+- **Quest** (B001, extended by B002): title (1–200 characters, not just spaces), purpose, audience, optional deadline, status (`active`, `paused`, `completed` or `archived`; several quests can be active), current stage, created and updated dates. Personal. Deleting a user deletes everything below.
+- **Stage** (B002): belongs to one quest. Title, purpose, position (unique within the quest), pilot suggestion, completion time, and whether the user has assessed it as available. A quest's current stage must be one of its own stages. A stage with subquests cannot be deleted.
+  - **Readiness criteria**: ordered lines on a stage, each assessed by the user as `not_assessed` (default), `not_met` or `met`.
+  - **Skills**: a user's own named capabilities, unique per user ignoring case, linked to stages (a skill links to a stage once).
+  - **Display status** (a database view): `current` if it is the quest's current stage, else `completed` if it has a completion time, else `available` if the user assessed it so, else `later`.
+- **Subquest** (B002): a bounded project in one stage of one quest. Title and outcome (required), importance (`low`, `medium`, `high`, optional), optional deadline, effort as free text, status (`backlog` by default, `active`, `paused`, `archived`, `completed`). Subquests can depend on other subquests of the same user; depending on itself is rejected, and longer loops are left to B004.
+  - **Active roles.** `active_role` (`primary` or `secondary`) is set if and only if the status is `active`. Across all of a user's quests there can be at most one active primary and one active secondary. There are no slots or fractional slots.
+  - **Milestone**: an ordered, observable outcome of a subquest, with a title, outcome and completion time.
+- **Editing and history.** Quests, stages, criteria, skills, subquests and milestones carry a revision that starts at 1 and goes up on every update, with an updated time. A client that sends the revision it read (`update … where id = … and revision = …`) changes nothing if someone else got there first. Nothing here is append-only yet; cycle snapshots and journal history are later slices.
+- **Not built yet.** Cycles, commitments and routines (slice 2); journal entries, evidence links and cycle reviews (slice 3).
+- **What the database refuses.** Rows that point at another user's parent, or at the wrong parent (a subquest whose stage is in another quest, a current stage from another quest), are rejected by the database itself, not only by row-level security. Errors keep their standard codes so features can map them: duplicates and a taken active role are 23505 (409); bad references are 23503 and bad values are 23514 (400).
+- **Recovery.** See `docs/recovery.md` for backups, restores and rolling back migrations.
 - **API behavior.** Signed out: 401. Another user's record or a missing one: the same 404, so ids can't be probed. Invalid input: 400. Stale state or capacity conflicts: 409.
 
 ## Pricing and plans
