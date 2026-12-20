@@ -29,6 +29,9 @@ export default async function Dashboard() {
         <Link className="btn btn-primary" href="/dashboard/quests">
           Your quests
         </Link>
+        <Link className="btn" href="/dashboard/journal">
+          Journal
+        </Link>
       </section>
     </main>
   );

@@ -96,13 +96,15 @@ describe("row-level security configuration", () => {
     );
     // subquest_decisions (B004), commitment_state and decision_events (B005) are
     // read-only for clients, so tests/db/subquests.test.ts and
-    // tests/db/commitments.test.ts cover them instead.
+    // tests/db/commitments.test.ts cover them instead. journal_entries is
+    // insert-only for clients, so tests/db/journal.test.ts does.
     expect(rows.map((row) => row.relname)).toEqual(
       [
         ...TABLES.map((entry) => entry.table),
         "subquest_decisions",
         "commitment_state",
         "decision_events",
+        "journal_entries",
       ].sort()
     );
   });
@@ -131,9 +133,9 @@ describe("row-level security configuration", () => {
        where schemaname = 'public'`
     );
     // Four per writable table; one (select) per read-only table and the three
-    // read-only tables outside TABLES.
+    // read-only tables outside TABLES; two (select, insert) for journal entries.
     const readOnly = TABLES.filter((entry) => entry.readOnly).length;
-    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 3);
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 3 + 2);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);
