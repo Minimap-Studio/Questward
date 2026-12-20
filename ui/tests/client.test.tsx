@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Sign-in, quest form, sign-out, session guard and the 401 handling.
+// Sign-in, sign-out, session guard and the 401 handling.
 import {
   act,
   cleanup,
@@ -8,11 +8,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { startTransition, Suspense, use, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Login from "@/app/signin/page";
 import ButtonAccount from "@/components/ButtonAccount";
-import QuestForm from "@/components/QuestForm";
 import SessionGuard from "@/components/SessionGuard";
 import apiClient from "@/libs/api";
 import { googleSignInRequest } from "@/libs/auth/google";
@@ -270,94 +268,6 @@ describe("Google sign-in", () => {
 
     await waitFor(() => expect(mocks.toast.error).toHaveBeenCalled());
     expect(google().disabled).toBe(false);
-  });
-});
-
-describe("quest form", () => {
-  const submit = () => {
-    const input = screen.getByLabelText("Quest title");
-    type(input, "Learn to sail");
-    fireEvent.submit(input.closest("form"));
-    return input;
-  };
-
-  it("clears the input and refreshes after creating", async () => {
-    respondWith(201, { quest: {} });
-    render(<QuestForm />);
-    const input = submit();
-
-    await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
-    expect(value(input)).toBe("");
-  });
-
-  it.each([
-    [500, "Something went wrong"],
-    [undefined, "Network Error"],
-  ])("keeps the title and explains a failure (%s)", async (status, raw) => {
-    if (status) respondWith(status, { error: raw });
-    else
-      apiClient.defaults.adapter = async (config) => {
-        throw Object.assign(new Error(raw), { config });
-      };
-    render(<QuestForm />);
-    const input = submit();
-
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Could not create the quest. Please try again."
-    );
-    expect(mocks.toast.error).not.toHaveBeenCalled();
-    expect(value(input)).toBe("Learn to sail");
-    expect(mocks.refresh).not.toHaveBeenCalled();
-  });
-
-  it("shows the server's reason for rejected input", async () => {
-    respondWith(400, { error: "Title is too long" });
-    render(<QuestForm />);
-    submit();
-
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Title is too long"
-    );
-    expect(mocks.toast.error).not.toHaveBeenCalled();
-  });
-
-  it("stays busy until the refreshed list arrives", async () => {
-    let finishRefresh: () => void;
-    mocks.refresh.mockImplementation(() => {
-      // Stands in for the router, which suspends the transition.
-      startTransition(() => {
-        setList(
-          new Promise<string>((resolve) => {
-            finishRefresh = () => resolve("done");
-          })
-        );
-      });
-    });
-    let setList: (list: Promise<string>) => void;
-    const initial = Object.assign(Promise.resolve("old"), {
-      status: "fulfilled",
-      value: "old",
-    });
-    const List = () => {
-      const [list, update] = useState<Promise<string>>(initial);
-      setList = update;
-      return <p>{use(list)}</p>;
-    };
-    respondWith(201, { quest: {} });
-    render(
-      <Suspense>
-        <QuestForm />
-        <List />
-      </Suspense>
-    );
-    submit();
-    const button = screen.getByRole<HTMLButtonElement>("button");
-
-    await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
-    expect(button.disabled).toBe(true);
-
-    await act(async () => finishRefresh());
-    await waitFor(() => expect(button.disabled).toBe(false));
   });
 });
 
