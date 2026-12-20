@@ -1,6 +1,6 @@
 # Database recovery
 
-How to back up the Questward database, restore it, and undo a migration. The database is Supabase Postgres. Migrations live in `ui/supabase/migrations/`; each has a rollback script of the same name in `ui/supabase/rollback/`.
+How to back up the Questward database, restore it, and undo a migration. The database is Supabase Postgres. Migrations live in `supabase/migrations/`; each has a rollback script of the same name in `supabase/rollback/`.
 
 What is tested: migrations apply to an empty database, and each rollback undoes exactly its migration (`ui/tests/db/migrations.test.ts` runs up, down one at a time, and up again). What is not: backups and restores against a hosted project. No restore drill has been run yet; that belongs to B019 and B029. There is no paid point-in-time recovery, so a backup is only as recent as your last dump.
 
@@ -33,7 +33,7 @@ Roll back newest first, one migration at a time, with a fresh backup taken first
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction \
-  -f ui/supabase/rollback/<timestamp>_<name>.sql
+  -f supabase/rollback/<timestamp>_<name>.sql
 ```
 
 Then remove that migration from the Supabase migration history so a later push applies it again:
