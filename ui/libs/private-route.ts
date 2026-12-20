@@ -31,17 +31,17 @@ export async function withUser(
     // the browser to sign-in and lose what the user typed.
     if (error?.name === "AuthRetryableFetchError") {
       console.error("Could not verify the session", error.status);
-      return privateJson({ error: "Something went wrong" }, 500);
+      return privateJson({ error: "Something went wrong", code: "server_error" }, 500);
     }
 
     if (error || !user) {
-      return privateJson({ error: "Unauthorized" }, 401);
+      return privateJson({ error: "Unauthorized", code: "unauthorized" }, 401);
     }
 
     return await handler(supabase, user.id);
   } catch (e) {
     // Only the code: database messages can quote user content.
     console.error("Private API request failed", e?.code);
-    return privateJson({ error: "Something went wrong" }, 500);
+    return privateJson({ error: "Something went wrong", code: "server_error" }, 500);
   }
 }

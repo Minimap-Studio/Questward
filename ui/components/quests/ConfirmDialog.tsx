@@ -13,6 +13,7 @@ const ConfirmDialog = ({
   confirmLabel,
   onConfirm,
   onCancel,
+  busy = false,
 }: {
   open: boolean;
   title: string;
@@ -20,6 +21,8 @@ const ConfirmDialog = ({
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  // While a request is in flight both buttons are off, so it cannot be sent twice.
+  busy?: boolean;
 }) => (
   <Dialog open={open} onClose={onCancel} className="relative z-50">
     <DialogBackdrop className="fixed inset-0 bg-black/40" />
@@ -28,10 +31,11 @@ const ConfirmDialog = ({
         <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
         <div className="space-y-2">{children}</div>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn" onClick={onCancel}>
+          <button type="button" className="btn" disabled={busy} onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="btn btn-primary" onClick={onConfirm}>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={onConfirm}>
+            {busy && <span className="loading loading-spinner loading-xs"></span>}
             {confirmLabel}
           </button>
         </div>

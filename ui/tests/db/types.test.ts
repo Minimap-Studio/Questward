@@ -69,6 +69,7 @@ function readDeclared(): Declared {
 
 const TS_TYPE: Record<string, string> = {
   uuid: "string",
+  "uuid[]": "string[]",
   text: "string",
   date: "string",
   "timestamp with time zone": "string",

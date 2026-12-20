@@ -17,7 +17,9 @@ export type Database = {
         Row: {
           completed_at: string | null;
           created_at: string;
+          evidence: string | null;
           id: string;
+          notes: string | null;
           outcome: string;
           owner_id: string;
           position: number;
@@ -29,7 +31,9 @@ export type Database = {
         Insert: {
           completed_at?: string | null;
           created_at?: string;
+          evidence?: string | null;
           id?: string;
+          notes?: string | null;
           outcome: string;
           owner_id?: string;
           position: number;
@@ -41,7 +45,9 @@ export type Database = {
         Update: {
           completed_at?: string | null;
           created_at?: string;
+          evidence?: string | null;
           id?: string;
+          notes?: string | null;
           outcome?: string;
           owner_id?: string;
           position?: number;
@@ -327,9 +333,47 @@ export type Database = {
           },
         ];
       };
+      subquest_decisions: {
+        Row: {
+          created_at: string;
+          explanation: string;
+          id: string;
+          owner_id: string;
+          pending_milestone_ids: string[];
+          subquest_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          explanation: string;
+          id?: string;
+          owner_id?: string;
+          pending_milestone_ids: string[];
+          subquest_id: string;
+        };
+        Update: {
+          created_at?: string;
+          explanation?: string;
+          id?: string;
+          owner_id?: string;
+          pending_milestone_ids?: string[];
+          subquest_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subquest_decisions_subquest_fkey";
+            columns: ["subquest_id", "owner_id"];
+            isOneToOne: true;
+            referencedRelation: "subquests";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
       subquests: {
         Row: {
           active_role: string | null;
+          completed_at: string | null;
+          completion_evidence: string | null;
+          completion_notes: string | null;
           created_at: string;
           deadline: string | null;
           effort: string | null;
@@ -346,6 +390,9 @@ export type Database = {
         };
         Insert: {
           active_role?: string | null;
+          completed_at?: string | null;
+          completion_evidence?: string | null;
+          completion_notes?: string | null;
           created_at?: string;
           deadline?: string | null;
           effort?: string | null;
@@ -362,6 +409,9 @@ export type Database = {
         };
         Update: {
           active_role?: string | null;
+          completed_at?: string | null;
+          completion_evidence?: string | null;
+          completion_notes?: string | null;
           created_at?: string;
           deadline?: string | null;
           effort?: string | null;
@@ -415,6 +465,41 @@ export type Database = {
       };
     };
     Functions: {
+      add_milestone: {
+        Args: { p_outcome: string; p_subquest_id: string; p_title: string };
+        Returns: Database["public"]["Tables"]["milestones"]["Row"];
+      };
+      complete_milestone: {
+        Args: { p_evidence: string | null; p_milestone_id: string; p_notes: string | null };
+        Returns: Database["public"]["Tables"]["milestones"]["Row"];
+      };
+      complete_subquest: {
+        Args: {
+          p_acknowledged_ids: string[] | null;
+          p_confirm_incomplete: boolean | null;
+          p_evidence: string | null;
+          p_explanation: string | null;
+          p_notes: string | null;
+          p_subquest_id: string;
+        };
+        Returns: Database["public"]["Tables"]["subquests"]["Row"];
+      };
+      create_subquest: {
+        Args: {
+          p_deadline: string | null;
+          p_effort: string | null;
+          p_importance: string | null;
+          p_milestones: Json;
+          p_outcome: string;
+          p_stage_id: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      release_slot: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       referenced_stage_ids: {
         Args: { p_quest_id: string };
         Returns: string[];

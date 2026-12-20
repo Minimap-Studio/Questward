@@ -85,8 +85,10 @@ describe("row-level security configuration", () => {
        where relnamespace = 'public'::regnamespace and relkind = 'r'
        order by relname`
     );
+    // subquest_decisions is append-only for clients, so tests/db/subquests.test.ts
+    // covers it instead.
     expect(rows.map((row) => row.relname)).toEqual(
-      TABLES.map((entry) => entry.table).sort()
+      [...TABLES.map((entry) => entry.table), "subquest_decisions"].sort()
     );
   });
 
@@ -113,7 +115,7 @@ describe("row-level security configuration", () => {
       `select tablename, roles::text, qual, with_check from pg_policies
        where schemaname = 'public'`
     );
-    expect(rows.length).toBe(TABLES.length * 4);
+    expect(rows.length).toBe(TABLES.length * 4 + 2);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);
