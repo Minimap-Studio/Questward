@@ -4,8 +4,8 @@ name: Claude PR Review
 # `@claude review` on a PR. Deliberately NOT on every push, to conserve the
 # subscription usage behind CLAUDE_CODE_OAUTH_TOKEN.
 on:
-  pull_request:
-    types: [opened, ready_for_review, reopened]
+  # pull_request:
+    # types: [opened, ready_for_review, reopened]
   issue_comment:
     types: [created]
 
