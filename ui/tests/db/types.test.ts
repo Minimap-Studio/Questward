@@ -75,6 +75,7 @@ const TS_TYPE: Record<string, string> = {
   "timestamp with time zone": "string",
   "text[]": "string[]",
   integer: "number",
+  bigint: "number",
   boolean: "boolean",
 };
 

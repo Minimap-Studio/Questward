@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import config from "@/config";
 import ConfirmDialog from "@/components/quests/ConfirmDialog";
+import { ActivateDialog, ReleaseDialog } from "./CommitmentDialogs";
 import { fieldErrorsOf } from "@/libs/quests/schema";
 import {
   addMilestoneSchema,
@@ -49,6 +50,9 @@ const SubquestView = ({
   const url = subquestUrl(questId, stageId, subquestId);
   const [state, setState] = useState<State>({ status: "loading" });
   const [message, setMessage] = useState<string | null>(null);
+
+  // The commitment dialogs (B005): activate, or pause or archive an active project.
+  const [dialog, setDialog] = useState<"activate" | "pause" | "archive" | null>(null);
 
   // Completing the subquest.
   const [evidence, setEvidence] = useState("");
@@ -290,7 +294,36 @@ const SubquestView = ({
           {subquest.importance && <span>Importance: {label(subquest.importance)}</span>}
           {subquest.deadline && <span>Deadline: {subquest.deadline}</span>}
         </p>
+        {(subquest.status === "backlog" || subquest.status === "paused") && (
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setDialog("activate")}>
+            Activate
+          </button>
+        )}
+        {subquest.status === "active" && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-sm" onClick={() => setDialog("pause")}>
+              Pause
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => setDialog("archive")}>
+              Archive
+            </button>
+          </div>
+        )}
       </div>
+
+      <ActivateDialog
+        open={dialog === "activate"}
+        subquest={{ id: subquest.id, title: subquest.title }}
+        onClose={() => setDialog(null)}
+        onChanged={() => load()}
+      />
+      <ReleaseDialog
+        open={dialog === "pause" || dialog === "archive"}
+        to={dialog === "archive" ? "archived" : "paused"}
+        subquest={{ id: subquest.id, title: subquest.title }}
+        onClose={() => setDialog(null)}
+        onChanged={() => load()}
+      />
 
       {message && (
         <p role="status" className="alert alert-info">

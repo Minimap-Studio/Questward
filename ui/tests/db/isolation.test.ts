@@ -94,11 +94,18 @@ describe("row-level security configuration", () => {
        where relnamespace = 'public'::regnamespace and relkind = 'r'
        order by relname`
     );
-    // subquest_decisions is append-only for clients, so tests/db/subquests.test.ts
-    // covers it instead. journal_entries is insert-only for clients, so
-    // tests/db/journal.test.ts does.
+    // subquest_decisions (B004), commitment_state and decision_events (B005) are
+    // read-only for clients, so tests/db/subquests.test.ts and
+    // tests/db/commitments.test.ts cover them instead. journal_entries is
+    // insert-only for clients, so tests/db/journal.test.ts does.
     expect(rows.map((row) => row.relname)).toEqual(
-      [...TABLES.map((entry) => entry.table), "subquest_decisions", "journal_entries"].sort()
+      [
+        ...TABLES.map((entry) => entry.table),
+        "subquest_decisions",
+        "commitment_state",
+        "decision_events",
+        "journal_entries",
+      ].sort()
     );
   });
 
@@ -125,10 +132,10 @@ describe("row-level security configuration", () => {
       `select tablename, roles::text, qual, with_check from pg_policies
        where schemaname = 'public'`
     );
-    // Four per writable table; one (select) per read-only table and decisions;
-    // two (select, insert) for journal entries.
+    // Four per writable table; one (select) per read-only table and the three
+    // read-only tables outside TABLES; two (select, insert) for journal entries.
     const readOnly = TABLES.filter((entry) => entry.readOnly).length;
-    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 1 + 2);
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 3 + 2);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);
