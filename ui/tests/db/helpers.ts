@@ -18,8 +18,8 @@ export const BOOTSTRAP = `
   alter default privileges in schema public grant all on tables to anon, authenticated;
 `;
 
-const migrationsDir = new URL("../../supabase/migrations/", import.meta.url);
-const rollbackDir = new URL("../../supabase/rollback/", import.meta.url);
+const migrationsDir = new URL("../../../supabase/migrations/", import.meta.url);
+const rollbackDir = new URL("../../../supabase/rollback/", import.meta.url);
 
 export const migrationNames = () => readdirSync(migrationsDir).sort();
 export const rollbackNames = () => readdirSync(rollbackDir).sort();
