@@ -1,0 +1,122 @@
+name: Test DB Migrations
+
+# Replays ui/supabase/migrations on a real local Supabase stack (Postgres 17 plus GoTrue,
+# so auth.users exists), then rolls them all back and replays them again. This
+# complements the PGlite tests in ui/tests/db, which run in the Tests workflow.
+#
+# It needs ui/supabase/config.toml, which is committed project config. Its
+# db.major_version should match the hosted project.
+
+on:
+  pull_request:
+    paths:
+      - 'ui/supabase/**'
+      - '.github/workflows/test-db-migrations.yml'
+
+concurrency:
+  group: test-db-migrations-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_VERSION: 3.7.0
+
+jobs:
+  test-migrations:
+    name: Apply migrations to local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: ui
+
+    steps:
+      # This repository uses the SHA-256 object format. actions/checkout runs
+      # `git init` in SHA-1 mode, so it cannot fetch from it (actions/checkout#1843),
+      # so check out with plain git instead. Replace this once checkout supports it.
+      - name: Checkout
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git init --quiet --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+            fetch --quiet --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check for supabase/config.toml
+        run: |
+          if [ ! -f supabase/config.toml ]; then
+            echo "::error::ui/supabase/config.toml is missing. Commit it so CI and production use the same Postgres version and auth settings."
+            exit 1
+          fi
+
+      - name: Migration versions are unique and newer than everything on the base branch
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          # `supabase db push` refuses to apply a migration older than the newest one already
+          # applied ("found local migration files to be inserted before the last migration"),
+          # so a new file must sort after every file on the base branch.
+          dir=ui/supabase/migrations
+          [ -d "$dir" ] || { echo "::error::$dir not found"; exit 1; }
+          status=0
+          dups=$(ls "$dir" | cut -d_ -f1 | sort | uniq -d)
+          if [ -n "$dups" ]; then echo "::error::Duplicate migration versions: $dups"; status=1; fi
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+            fetch --quiet --no-tags --depth=1 origin "$BASE_REF"
+          latest=$(git ls-tree --name-only FETCH_HEAD "$dir/" | xargs -r -n1 basename | cut -d_ -f1 | sort | tail -1)
+          latest=${latest:-0}
+          # Renames (-M) are not additions: renumbering a not-yet-applied migration is how an out-of-order one is fixed.
+          for f in $(git diff -M --name-only --diff-filter=A FETCH_HEAD HEAD -- "$dir"); do
+            ver=$(basename "$f" | cut -d_ -f1)
+            if [ "$ver" -le "$latest" ]; then
+              echo "::error file=$f::Version $ver must be greater than the latest migration on $BASE_REF ($latest). Rename the file with a newer timestamp."
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: Start local Postgres and apply migrations
+        run: npx --yes "supabase@$SUPABASE_VERSION" db start
+
+      - name: Reset database (replay all migrations from scratch)
+        run: npx --yes "supabase@$SUPABASE_VERSION" db reset
+
+      # The migrations are not idempotent, so they are not re-applied. Instead each
+      # rollback runs newest first and must leave nothing behind in public, then the
+      # migrations replay on top of that.
+      - name: Roll back every migration, then replay
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep supabase_db | head -n 1)
+          for f in $(ls supabase/rollback/*.sql | sort -r); do
+            echo "Rolling back with $f"
+            docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 -q < "$f"
+          done
+          left=$(docker exec -i "$container" psql -U postgres -At -c "
+            select (select count(*) from pg_tables where schemaname = 'public')
+                 + (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public')")
+          if [ "$left" != "0" ]; then
+            echo "::error::Rollbacks left $left table(s) or function(s) in the public schema."
+            exit 1
+          fi
+          npx --yes "supabase@$SUPABASE_VERSION" db reset
+
+      - name: Stop local Supabase
+        if: always()
+        run: npx --yes "supabase@$SUPABASE_VERSION" stop --no-backup
