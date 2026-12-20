@@ -23,7 +23,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses the SHA-256 object format. actions/checkout runs
+      # `git init` in SHA-1 mode, so it cannot fetch from it (actions/checkout#1843),
+      # so check out with plain git instead. Replace this once checkout supports it.
+      - name: Checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git init --quiet --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+            fetch --quiet --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
 
       - name: Find the Node app
         id: app
