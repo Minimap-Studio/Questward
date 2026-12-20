@@ -62,7 +62,9 @@ export type Database = {
       };
       quest_stages: {
         Row: {
+          archived_at: string | null;
           assessed_available: boolean;
+          capabilities: string | null;
           completed_at: string | null;
           created_at: string;
           id: string;
@@ -76,7 +78,9 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          archived_at?: string | null;
           assessed_available?: boolean;
+          capabilities?: string | null;
           completed_at?: string | null;
           created_at?: string;
           id?: string;
@@ -90,7 +94,9 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          archived_at?: string | null;
           assessed_available?: boolean;
+          capabilities?: string | null;
           completed_at?: string | null;
           created_at?: string;
           id?: string;
@@ -409,7 +415,18 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      referenced_stage_ids: {
+        Args: { p_quest_id: string };
+        Returns: string[];
+      };
+      save_quest: {
+        Args: { p_quest_id: string | null; p_payload: Json };
+        Returns: string;
+      };
+      stage_is_referenced: {
+        Args: { p_stage_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;
