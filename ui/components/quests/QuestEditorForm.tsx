@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import config from "@/config";
@@ -610,6 +611,15 @@ const QuestEditorForm = ({ initial }: { initial: Initial }) => {
                       </p>
                     )}
                   </fieldset>
+
+                  {questId && stage.id && (
+                    <Link
+                      className="link block"
+                      href={`/dashboard/quests/${questId}/stages/${stage.id}`}
+                    >
+                      Subquests in {name}
+                    </Link>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button

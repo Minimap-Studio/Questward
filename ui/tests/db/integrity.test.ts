@@ -299,7 +299,10 @@ describe("active roles", () => {
       await run("update public.subquests set status = 'paused' where owner_id = $1", [A])
     ).toBeNull();
     expect(
-      await run("update public.subquests set status = 'completed' where owner_id = $1", [A])
+      await run(
+        "update public.subquests set status = 'completed', completed_at = now() where owner_id = $1",
+        [A]
+      )
     ).toBeNull();
   });
 

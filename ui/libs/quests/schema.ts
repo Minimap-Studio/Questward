@@ -23,7 +23,7 @@ const tooLong = (max: number) => `Use ${max} characters or fewer.`;
 const length = (value: string) => Array.from(value).length;
 const storable = (value: string) => !/[\u0000\uD800-\uDFFF]/u.test(value);
 
-const required = (max: number) =>
+export const required = (max: number) =>
   z
     .string({ required_error: MESSAGES.required, invalid_type_error: MESSAGES.required })
     .trim()
@@ -32,7 +32,7 @@ const required = (max: number) =>
     .refine(storable, "Remove characters that cannot be saved.");
 
 // Optional text arrives as "" when left empty and is stored as null.
-const optional = (max: number) =>
+export const optional = (max: number) =>
   z
     .string({ invalid_type_error: "Enter text." })
     .trim()
@@ -41,7 +41,7 @@ const optional = (max: number) =>
     .nullish()
     .transform((value) => value ?? "");
 
-const uuid = z.string().uuid();
+export const uuid = z.string().uuid();
 
 const isRealDate = (value: string) => {
   const [year, month, day] = value.split("-").map(Number);
@@ -57,7 +57,7 @@ const isRealDate = (value: string) => {
 };
 
 // Any date, past or future. Empty means no deadline.
-const deadline = z
+export const deadline = z
   .union([
     z
       .string()
