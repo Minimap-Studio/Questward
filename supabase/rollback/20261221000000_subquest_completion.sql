@@ -21,3 +21,28 @@ alter table public.subquests
   drop column completed_at,
   drop column completion_evidence,
   drop column completion_notes;
+
+-- Give clients back the direct write grants and policies that the migration
+-- took away (B002's definitions).
+grant insert, update, delete on table public.subquests to authenticated;
+grant insert, update, delete on table public.milestones to authenticated;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['subquests', 'milestones']
+  loop
+    execute format(
+      'create policy %I on public.%I for insert to authenticated
+         with check (owner_id = (select auth.uid()))', t || '_insert_own', t);
+    execute format(
+      'create policy %I on public.%I for update to authenticated
+         using (owner_id = (select auth.uid()))
+         with check (owner_id = (select auth.uid()))', t || '_update_own', t);
+    execute format(
+      'create policy %I on public.%I for delete to authenticated
+         using (owner_id = (select auth.uid()))', t || '_delete_own', t);
+  end loop;
+end
+$$;

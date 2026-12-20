@@ -134,17 +134,37 @@ describe("migrations", () => {
     expect(noOwnerIndex).toEqual([]);
   }, 30_000);
 
-  it("keep functions security invoker with an empty search path", async () => {
+  // B004 removed clients' direct writes to subquests and milestones, so these
+  // functions run as their owner and filter on auth.uid() themselves. Any other
+  // function must run as the caller.
+  const SECURITY_DEFINER = [
+    "add_milestone",
+    "complete_milestone",
+    "complete_subquest",
+    "create_subquest",
+    "release_slot",
+  ];
+
+  it("keep functions security invoker, bar the audited few, with an empty search path", async () => {
     const db = track(await migratedDb());
-    const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[] }>(
-      `select proname, prosecdef, proconfig from pg_proc
-       where pronamespace = 'public'::regnamespace`
+    const { rows } = await db.query<{
+      proname: string;
+      prosecdef: boolean;
+      proconfig: string[];
+      anon_can_run: boolean;
+    }>(
+      `select proname, prosecdef, proconfig,
+              has_function_privilege('anon', oid, 'execute') as anon_can_run
+       from pg_proc where pronamespace = 'public'::regnamespace`
     );
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
-      expect(row.prosecdef, row.proname).toBe(false);
       expect(row.proconfig, row.proname).toContain('search_path=""');
     }
+    // The definers are exactly the audited ones, and signed-out users cannot run them.
+    const definers = rows.filter((row) => row.prosecdef);
+    expect(definers.map((row) => row.proname).sort()).toEqual(SECURITY_DEFINER);
+    for (const row of definers) expect(row.anon_can_run, row.proname).toBe(false);
   }, 30_000);
 
   it("roll back one at a time, then apply again, to the same schema", async () => {
