@@ -1,4 +1,4 @@
-// safe-next, the middleware redirect and the magic link callback.
+// safe-next, the middleware redirect and the sign-in callback (magic link and Google).
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createServerClient } from "@supabase/ssr";
@@ -105,7 +105,7 @@ describe("middleware", () => {
   });
 });
 
-describe("magic link callback", () => {
+describe("sign-in callback", () => {
   const exchange = vi.fn();
 
   beforeEach(() => {
@@ -148,6 +148,33 @@ describe("magic link callback", () => {
     expect(location.pathname).toBe("/signin");
     expect(location.searchParams.get("error")).toBe("link");
     expect(location.searchParams.get("next")).toBe("/dashboard?x=1");
+  });
+
+  it("names Google when a Google sign-in fails, whether Supabase sent an error or a bad code", async () => {
+    // An uninvited account: Supabase sends an error and no code.
+    const refused = await open(
+      `?error=access_denied&error_code=signup_disabled&provider=google&next=${next}`
+    );
+    expect(refused.pathname).toBe("/signin");
+    expect(refused.searchParams.get("error")).toBe("google");
+    expect(refused.searchParams.get("next")).toBe("/dashboard?x=1");
+    expect(exchange).not.toHaveBeenCalled();
+
+    exchange.mockResolvedValue({ error: { message: "bad code" } });
+    const bad = await open(`?code=abc&provider=google&next=${next}`);
+    expect(bad.searchParams.get("error")).toBe("google");
+  });
+
+  it("treats any other provider value like a magic link", async () => {
+    const location = await open("?error=x&provider=github");
+    expect(location.searchParams.get("error")).toBe("link");
+  });
+
+  it("signs a Google user in and lands on next", async () => {
+    const location = await open(`?code=abc&provider=google&next=${next}`);
+
+    expect(exchange).toHaveBeenCalledWith("abc");
+    expect(location.href).toBe("http://localhost/dashboard?x=1");
   });
 
   it("returns to sign-in when the exchange throws", async () => {

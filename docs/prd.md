@@ -16,7 +16,7 @@ What must exist at launch. One line per capability. Link each to the Todoist tas
 ## Out of scope for the MVP
 What is deliberately left for v1 and v2.
 
-- Social login, passwords and self-service sign-up (B001).
+- Passwords, social logins other than Google, and self-service sign-up (B001).
 - Subscription permissions (B001).
 
 ## Key flows
@@ -24,8 +24,8 @@ Sign-up and sign-in, the core loop, payment if any. One short section per flow, 
 
 ### Sign-in and private access (B001)
 - **Invite-only.** Accounts are created by the owner in the Supabase dashboard. Signing in never creates an account, and sign-ups are disabled in Supabase.
-- **Email magic link only.** There is no Google or password sign-in. An unknown address gets the same "Check your emails!" message as a known one, so the form doesn't reveal who has an account. Other failures show an error and keep the typed address.
-- **Private area.** Everything under `/dashboard` is private. A signed-out visit goes to `/signin` and, after signing in, returns to the page that was asked for. Only destinations inside `/dashboard` are honored; anything else lands on `/dashboard`. A failed or expired link returns to `/signin` with an error.
+- **Google or email magic link.** There is no password sign-in. "Sign in with Google" uses Supabase's Google provider and the same `/api/auth/callback` as the magic link, and returns to the page that was asked for. Sign-ups stay disabled, so a Google account works only for an email the owner already added; any other Google account is refused, and the user returns to `/signin` with "That Google sign-in did not work. Use the Google account you were invited with, or request a magic link." For the magic link, an unknown address gets the same "Check your emails!" message as a known one, so the form doesn't reveal who has an account. Other failures show an error and keep the typed address.
+- **Private area.** Everything under `/dashboard` is private. A signed-out visit goes to `/signin` and, after signing in, returns to the page that was asked for. Only destinations inside `/dashboard` are honored; anything else lands on `/dashboard`. A failed or expired link, or a failed Google sign-in, returns to `/signin` with an error.
 - **Sessions.** A refresh keeps a valid session. Sign-out does a full page load, so no quest content or unsent text survives, even through the Back button. If the signed-in account changes or signs out in another tab, an open private page reloads or goes to sign-in.
 - **Dashboard (first version).** A "Quests" list, newest first, with a "No quests yet" empty state and a title form (idle, submitting, error). A failed save keeps what was typed.
 
@@ -53,7 +53,7 @@ Plans, limits, prices, trial rules.
 ## Integrations and accounts
 External services the product needs, and who owns each account.
 
-- **Supabase** (Postgres and Auth, including its built-in email sender for magic links). The owner creates the project, applies the migrations, disables sign-ups, adds users, and sets the redirect URLs for `/api/auth/callback` on localhost, preview and production.
+- **Supabase** (Postgres and Auth, including its built-in email sender for magic links). The owner creates the project, applies the migrations, disables sign-ups, adds users, and sets the redirect URLs for `/api/auth/callback` on localhost, preview and production. For Google sign-in the owner also creates a Google OAuth client, adds Supabase's callback URL to its authorized redirect URIs, and turns on the Google provider in Supabase with the client ID and secret. Until the provider is on, the Google button reports that it could not start.
 - **Vercel** for deploys, with the project root at `ui/`. The owner sets `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` there.
 - **PostHog** for analytics (not set up yet).
 

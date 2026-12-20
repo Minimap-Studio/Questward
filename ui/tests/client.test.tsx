@@ -15,12 +15,14 @@ import ButtonAccount from "@/components/ButtonAccount";
 import QuestForm from "@/components/QuestForm";
 import SessionGuard from "@/components/SessionGuard";
 import apiClient from "@/libs/api";
+import { googleSignInRequest } from "@/libs/auth/google";
 import { magicLinkRequest } from "@/libs/auth/magic-link";
 import { sessionDecision } from "@/libs/auth/session-decision";
 
 const mocks = vi.hoisted(() => ({
   auth: {
     signInWithOtp: vi.fn(),
+    signInWithOAuth: vi.fn(),
     signOut: vi.fn(),
     getUser: vi.fn(),
     getSession: vi.fn(),
@@ -123,12 +125,14 @@ describe("sign-in", () => {
     );
   });
 
-  it("offers only the email magic link", async () => {
+  it("offers Google and the email magic link, and no password", async () => {
     mocks.search.value = "next=/dashboard?x=1";
     mocks.auth.signInWithOtp.mockResolvedValue({ error: null });
     render(<Login />);
 
-    expect(screen.queryByText(/google/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeTruthy();
+    expect(screen.queryByText(/sign-up/i)).toBeNull();
+    expect(document.querySelector('input[type="password"]')).toBeNull();
     submit();
 
     await waitFor(() => expect(mocks.toast.success).toHaveBeenCalled());
@@ -179,7 +183,10 @@ describe("sign-in", () => {
     await waitFor(() => expect(mocks.toast.error).toHaveBeenCalled());
     expect(mocks.toast.success).not.toHaveBeenCalled();
     expect(value(input)).toBe("a@example.com");
-    expect(screen.getByRole<HTMLButtonElement>("button").disabled).toBe(false);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Send Magic Link" })
+        .disabled
+    ).toBe(false);
   });
 
   it("explains a failed magic link", () => {
@@ -187,6 +194,82 @@ describe("sign-in", () => {
     render(<Login />);
 
     expect(screen.getByRole("alert").textContent).toMatch(/expired/);
+  });
+
+  it("explains a failed Google sign-in without naming anyone's account", () => {
+    mocks.search.value = "error=google";
+    render(<Login />);
+
+    const text = screen.getByRole("alert").textContent;
+    expect(text).toMatch(/Google sign-in did not work/);
+    expect(text).toMatch(/invited/);
+    expect(text).not.toMatch(/expired/);
+  });
+});
+
+describe("Google sign-in", () => {
+  const google = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: "Sign in with Google" });
+
+  it("returns through the callback to the page that was asked for, never signing up", () => {
+    expect(googleSignInRequest("http://localhost", "/dashboard/quests?x=1")).toEqual({
+      provider: "google",
+      options: {
+        redirectTo: `http://localhost/api/auth/callback?next=${encodeURIComponent(
+          "/dashboard/quests?x=1"
+        )}&provider=google`,
+      },
+    });
+    // An address outside the private area falls back to the dashboard.
+    expect(googleSignInRequest("http://localhost", "//evil.example").options.redirectTo).toContain(
+      `next=${encodeURIComponent("/dashboard")}&`
+    );
+  });
+
+  it("starts the Google flow with the same next as the magic link", async () => {
+    mocks.search.value = "next=/dashboard?x=1";
+    mocks.auth.signInWithOAuth.mockResolvedValue({ error: null });
+    render(<Login />);
+
+    fireEvent.click(google());
+
+    await waitFor(() =>
+      expect(mocks.auth.signInWithOAuth).toHaveBeenCalledWith(
+        googleSignInRequest(location.origin, "/dashboard?x=1")
+      )
+    );
+    // The browser is leaving for Google: stay busy so it is not clicked twice.
+    expect(google().disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Send Magic Link" }).disabled
+    ).toBe(true);
+    expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure and stays usable", async () => {
+    mocks.auth.signInWithOAuth.mockResolvedValue({ error: { message: "provider is not enabled" } });
+    render(<Login />);
+    type(screen.getByLabelText("Email address"), "kept@example.com");
+
+    fireEvent.click(google());
+
+    await waitFor(() =>
+      expect(mocks.toast.error).toHaveBeenCalledWith(
+        "Could not start Google sign-in. Please try again."
+      )
+    );
+    expect(google().disabled).toBe(false);
+    expect(value(screen.getByLabelText("Email address"))).toBe("kept@example.com");
+  });
+
+  it("stays usable when the request itself throws", async () => {
+    mocks.auth.signInWithOAuth.mockRejectedValue(new Error("network"));
+    render(<Login />);
+
+    fireEvent.click(google());
+
+    await waitFor(() => expect(mocks.toast.error).toHaveBeenCalled());
+    expect(google().disabled).toBe(false);
   });
 });
 
