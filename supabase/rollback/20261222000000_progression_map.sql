@@ -1,4 +1,4 @@
--- Undoes migrations/20261221000000_progression_map.sql. Deletes every evidence
+-- Undoes migrations/20261222000000_progression_map.sql. Deletes every evidence
 -- link and every stage's remaining questions.
 
 create or replace function public.stage_is_referenced(p_stage_id uuid)

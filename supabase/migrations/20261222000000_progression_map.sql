@@ -4,7 +4,7 @@
 --     skill (no create/edit UI yet, that is B013)
 --   * a stage with direct evidence links counts as referenced, so it can be
 --     archived but not deleted
--- Rollback: supabase/rollback/20261221000000_progression_map.sql
+-- Rollback: supabase/rollback/20261222000000_progression_map.sql
 
 alter table public.quest_stages
   add column remaining_questions text[]
