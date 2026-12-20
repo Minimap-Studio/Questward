@@ -61,6 +61,98 @@ export type Database = {
           },
         ];
       };
+      journal_entries: {
+        Row: {
+          body: string;
+          client_request_id: string;
+          contribution: string | null;
+          created_at: string;
+          entry_type: string;
+          id: string;
+          lesson: string | null;
+          milestone_id: string | null;
+          occurred_at: string;
+          origin: string;
+          owner_id: string;
+          quest_id: string;
+          result: string | null;
+          resume_note: string | null;
+          stage_id: string | null;
+          subquest_id: string | null;
+          work_status: string | null;
+          work_url: string | null;
+        };
+        Insert: {
+          body: string;
+          client_request_id: string;
+          contribution?: string | null;
+          created_at?: string;
+          entry_type: string;
+          id?: string;
+          lesson?: string | null;
+          milestone_id?: string | null;
+          occurred_at: string;
+          origin?: string;
+          owner_id?: string;
+          quest_id: string;
+          result?: string | null;
+          resume_note?: string | null;
+          stage_id?: string | null;
+          subquest_id?: string | null;
+          work_status?: string | null;
+          work_url?: string | null;
+        };
+        Update: {
+          body?: string;
+          client_request_id?: string;
+          contribution?: string | null;
+          created_at?: string;
+          entry_type?: string;
+          id?: string;
+          lesson?: string | null;
+          milestone_id?: string | null;
+          occurred_at?: string;
+          origin?: string;
+          owner_id?: string;
+          quest_id?: string;
+          result?: string | null;
+          resume_note?: string | null;
+          stage_id?: string | null;
+          subquest_id?: string | null;
+          work_status?: string | null;
+          work_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journal_entries_milestone_fkey";
+            columns: ["milestone_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "milestones";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "journal_entries_quest_fkey";
+            columns: ["quest_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "quests";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "journal_entries_stage_fkey";
+            columns: ["stage_id", "quest_id"];
+            isOneToOne: false;
+            referencedRelation: "quest_stages";
+            referencedColumns: ["id", "quest_id"];
+          },
+          {
+            foreignKeyName: "journal_entries_subquest_fkey";
+            columns: ["subquest_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "subquests";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
       milestones: {
         Row: {
           completed_at: string | null;
@@ -534,6 +626,25 @@ export type Database = {
           p_subquest_id: string;
         };
         Returns: Database["public"]["Tables"]["subquests"]["Row"];
+      };
+      create_journal_entry: {
+        Args: {
+          p_body: string;
+          p_client_request_id: string;
+          p_contribution?: string | null;
+          p_entry_type: string;
+          p_lesson?: string | null;
+          p_milestone_id?: string | null;
+          p_occurred_at: string;
+          p_quest_id: string;
+          p_result?: string | null;
+          p_resume_note?: string | null;
+          p_stage_id?: string | null;
+          p_subquest_id?: string | null;
+          p_work_status?: string | null;
+          p_work_url?: string | null;
+        };
+        Returns: Json;
       };
       create_subquest: {
         Args: {

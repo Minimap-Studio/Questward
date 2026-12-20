@@ -95,9 +95,10 @@ describe("row-level security configuration", () => {
        order by relname`
     );
     // subquest_decisions is append-only for clients, so tests/db/subquests.test.ts
-    // covers it instead.
+    // covers it instead. journal_entries is insert-only for clients, so
+    // tests/db/journal.test.ts does.
     expect(rows.map((row) => row.relname)).toEqual(
-      [...TABLES.map((entry) => entry.table), "subquest_decisions"].sort()
+      [...TABLES.map((entry) => entry.table), "subquest_decisions", "journal_entries"].sort()
     );
   });
 
@@ -124,9 +125,10 @@ describe("row-level security configuration", () => {
       `select tablename, roles::text, qual, with_check from pg_policies
        where schemaname = 'public'`
     );
-    // Four per writable table; one (select) per read-only table and decisions.
+    // Four per writable table; one (select) per read-only table and decisions;
+    // two (select, insert) for journal entries.
     const readOnly = TABLES.filter((entry) => entry.readOnly).length;
-    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 1);
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 1 + 2);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);

@@ -95,6 +95,7 @@ describe("migrations", () => {
     );
     expect(rows.map((row) => row.relname)).toEqual([
       "evidence_links",
+      "journal_entries",
       "milestones",
       "quest_stage_display",
       "quest_stages",
