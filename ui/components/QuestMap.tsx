@@ -3,7 +3,7 @@
 // The progression map: a quest's stages in saved order, as a connected path or
 // as an ordered list, with one shared details panel. Read-only. Selecting a stage
 // or switching views is local state; the only request is "Try again".
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { callApi } from "@/libs/quests/client";
 import type { MapStage, QuestMap as QuestMapData, StageStatus } from "@/libs/quests/map";
@@ -39,7 +39,7 @@ const initialSelection = (map: QuestMapData | null) =>
 // The completion date in UTC, so every viewer reads the same day.
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
       <h3 className="font-semibold">{title}</h3>

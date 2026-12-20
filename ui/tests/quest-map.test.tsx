@@ -142,7 +142,7 @@ describe("QuestMap", () => {
     fireEvent.click(screen.getByRole("button", { name: "Path" }));
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /activate|make current|start|complete/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(activate|make current|start|mark complete|complete)\b/i })).toBeNull();
     const names = screen.getAllByRole("button").map((b) => b.textContent);
     expect(names.sort()).toEqual(
       ["List", "Newsletter" + "Available to try", "Path", "PodcastLater", "Short-form textCompleted", "YouTubeLater"].sort()
