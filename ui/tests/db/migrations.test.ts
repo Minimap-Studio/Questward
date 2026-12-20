@@ -95,6 +95,9 @@ describe("migrations", () => {
     );
     expect(rows.map((row) => row.relname)).toEqual([
       "commitment_state",
+      "cycle_commitments",
+      "cycle_revisions",
+      "cycles",
       "decision_events",
       "evidence_links",
       "milestones",
@@ -158,6 +161,8 @@ describe("migrations", () => {
     "release_roles_on_quest_archive",
     "release_subquest",
     "replace_subquest",
+    // B006: the one write path for cycles.
+    "start_cycle",
   ];
 
   it("keep functions security invoker, bar the audited few, with an empty search path", async () => {

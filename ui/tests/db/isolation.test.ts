@@ -103,6 +103,9 @@ describe("row-level security configuration", () => {
         "subquest_decisions",
         "commitment_state",
         "decision_events",
+        "cycles",
+        "cycle_commitments",
+        "cycle_revisions",
       ].sort()
     );
   });
@@ -131,9 +134,10 @@ describe("row-level security configuration", () => {
        where schemaname = 'public'`
     );
     // Four per writable table; one (select) per read-only table and the three
-    // read-only tables outside TABLES.
+    // read-only tables outside TABLES (subquest_decisions, commitment_state,
+    // decision_events, and B006's three cycle tables).
     const readOnly = TABLES.filter((entry) => entry.readOnly).length;
-    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 3);
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 6);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);
