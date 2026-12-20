@@ -1,4 +1,4 @@
--- Undoes migrations/20261223000000_journal_entries.sql. Deletes every journal entry.
+-- Undoes migrations/20261224000000_journal_entries.sql. Deletes every journal entry.
 
 create or replace function public.stage_is_referenced(p_stage_id uuid)
 returns boolean

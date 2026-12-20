@@ -5,7 +5,7 @@
 --     milestone are visible to the caller and belong together
 --   * create_journal_entry: idempotent insert keyed by (owner, client request id)
 --   * a stage with journal entries counts as referenced (archive, not delete)
--- Rollback: supabase/rollback/20261223000000_journal_entries.sql
+-- Rollback: supabase/rollback/20261224000000_journal_entries.sql
 
 create table public.journal_entries (
   id uuid primary key default gen_random_uuid(),
