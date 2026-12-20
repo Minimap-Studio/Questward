@@ -7,7 +7,8 @@ import { A, B, ID, actAs, migratedDb, seed } from "./helpers";
 let db: PGlite;
 
 // For each table: one of A's row ids, and an insert that is valid for A.
-const TABLES: { table: string; rowId: string; insertForA: string }[] = [
+// readOnly tables are written only through functions (B004), never by clients.
+const TABLES: { table: string; rowId: string; insertForA: string; readOnly?: boolean }[] = [
   {
     table: "quests",
     rowId: ID.questA1,
@@ -39,6 +40,7 @@ const TABLES: { table: string; rowId: string; insertForA: string }[] = [
   },
   {
     table: "subquests",
+    readOnly: true,
     rowId: ID.subquestA1,
     insertForA: `insert into public.subquests (owner_id, quest_id, stage_id, title, outcome)
       values ('${A}', '${ID.questA1}', '${ID.stageA1}', 'New', 'Outcome')`,
@@ -51,6 +53,7 @@ const TABLES: { table: string; rowId: string; insertForA: string }[] = [
   },
   {
     table: "milestones",
+    readOnly: true,
     rowId: ID.milestoneA1,
     insertForA: `insert into public.milestones (owner_id, subquest_id, title, outcome, position)
       values ('${A}', '${ID.subquestA1}', 'New', 'Outcome', 9)`,
@@ -115,7 +118,9 @@ describe("row-level security configuration", () => {
       `select tablename, roles::text, qual, with_check from pg_policies
        where schemaname = 'public'`
     );
-    expect(rows.length).toBe(TABLES.length * 4 + 2);
+    // Four per writable table; one (select) per read-only table and decisions.
+    const readOnly = TABLES.filter((entry) => entry.readOnly).length;
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 1);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);
@@ -123,14 +128,30 @@ describe("row-level security configuration", () => {
   });
 });
 
-describe.each(TABLES)("$table", ({ table, rowId, insertForA }) => {
-  it("lets the owner read and write their row", async () => {
+describe.each(TABLES)("$table", ({ table, rowId, insertForA, readOnly }) => {
+  it("lets the owner read their row", async () => {
     await actAs(db, "authenticated", A);
 
     const read = await db.query(`select id from public.${table} where id = $1`, [
       rowId,
     ]);
     expect(read.rows).toEqual([{ id: rowId }]);
+  });
+
+  it.skipIf(!readOnly)("denies the owner direct writes", async () => {
+    await actAs(db, "authenticated", A);
+    await expect(db.query(insertForA)).rejects.toThrow(/permission denied/);
+    await expect(
+      db.query(`update public.${table} set updated_at = now() where id = $1`, [rowId])
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.query(`delete from public.${table} where id = $1`, [rowId])
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it.skipIf(readOnly)("lets the owner write their row", async () => {
+    await actAs(db, "authenticated", A);
+
     expect((await db.query(insertForA)).affectedRows).toBe(1);
     const updated = await db.query(
       `update public.${table} set updated_at = now() where id = $1`,
@@ -143,7 +164,13 @@ describe.each(TABLES)("$table", ({ table, rowId, insertForA }) => {
     expect(deleted.affectedRows).toBe(1);
   });
 
-  it("hides the row from another user's select, update and delete", async () => {
+  it.skipIf(!readOnly)("hides the row from another user's select", async () => {
+    await actAs(db, "authenticated", B);
+    const read = await db.query(`select id from public.${table} where owner_id = $1`, [A]);
+    expect(read.rows).toEqual([]);
+  });
+
+  it.skipIf(readOnly)("hides the row from another user's select, update and delete", async () => {
     await actAs(db, "authenticated", B);
 
     const read = await db.query(`select id from public.${table} where owner_id = $1`, [A]);
@@ -165,13 +192,13 @@ describe.each(TABLES)("$table", ({ table, rowId, insertForA }) => {
     expect(still.rows).toEqual([{ id: rowId }]);
   });
 
-  it("stops another user inserting a row owned by A", async () => {
+  it.skipIf(readOnly)("stops another user inserting a row owned by A", async () => {
     await actAs(db, "authenticated", B);
 
     await expect(db.query(insertForA)).rejects.toThrow(/row-level security/);
   });
 
-  it("stops the owner handing a row to another user", async () => {
+  it.skipIf(readOnly)("stops the owner handing a row to another user", async () => {
     await actAs(db, "authenticated", A);
 
     await expect(

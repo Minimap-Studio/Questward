@@ -8,6 +8,13 @@
 -- the one-primary-one-secondary index, so they are extended here, not repeated.
 -- A milestone is pending until completed_at is set; the row is its completion
 -- record.
+-- Clients may only read subquests, milestones and decisions. Every write goes
+-- through the functions below, which are security definer and filter on
+-- auth.uid(), so status, slot, completion fields and positions cannot be set
+-- directly through the API.
+-- Pre-existing rows: this migration assumes no duplicate milestone positions and
+-- no completed subquest without completed_at (B002 databases are expected to be
+-- empty of such rows; renumber or backfill first if not).
 -- Rollback: supabase/rollback/20261221000000_subquest_completion.sql
 
 alter table public.subquests
@@ -51,11 +58,19 @@ create index subquest_decisions_owner_id_idx on public.subquest_decisions (owner
 
 alter table public.subquest_decisions enable row level security;
 revoke all on table public.subquest_decisions from anon, authenticated;
-grant select, insert on table public.subquest_decisions to authenticated;
+grant select on table public.subquest_decisions to authenticated;
 create policy subquest_decisions_select_own on public.subquest_decisions
   for select to authenticated using (owner_id = (select auth.uid()));
-create policy subquest_decisions_insert_own on public.subquest_decisions
-  for insert to authenticated with check (owner_id = (select auth.uid()));
+
+-- Read-only for clients: drop B002's direct write grants and policies.
+revoke insert, update, delete on table public.subquests from authenticated;
+revoke insert, update, delete on table public.milestones from authenticated;
+drop policy subquests_insert_own on public.subquests;
+drop policy subquests_update_own on public.subquests;
+drop policy subquests_delete_own on public.subquests;
+drop policy milestones_insert_own on public.milestones;
+drop policy milestones_update_own on public.milestones;
+drop policy milestones_delete_own on public.milestones;
 
 -- The functions raise fixed messages that the API maps to a status, and these
 -- SQLSTATEs: P0002 not found (404), P0409 conflict (409), P0400 invalid (400).
@@ -70,7 +85,7 @@ create policy subquest_decisions_insert_own on public.subquest_decisions
 create function public.release_slot()
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -110,7 +125,7 @@ create function public.create_subquest(
 )
 returns uuid
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -132,6 +147,9 @@ begin
           or jsonb_typeof(m -> 'title') is distinct from 'string'
           or jsonb_typeof(m -> 'outcomeStatement') is distinct from 'string')
   then
+    raise exception 'invalid_payload' using errcode = 'P0400';
+  end if;
+  if nullif(btrim(p_effort), '') is not null and btrim(p_effort) not in ('small', 'medium', 'large') then
     raise exception 'invalid_payload' using errcode = 'P0400';
   end if;
 
@@ -168,7 +186,7 @@ $$;
 create function public.add_milestone(p_subquest_id uuid, p_title text, p_outcome text)
 returns public.milestones
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -208,7 +226,7 @@ $$;
 create function public.complete_milestone(p_milestone_id uuid, p_evidence text, p_notes text)
 returns public.milestones
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -278,7 +296,7 @@ create function public.complete_subquest(
 )
 returns public.subquests
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare

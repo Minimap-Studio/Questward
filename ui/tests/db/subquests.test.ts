@@ -531,26 +531,27 @@ describe("slots on completion", () => {
 });
 
 describe("ownership", () => {
+  // Clients cannot insert directly any more; the foreign keys still guard the
+  // functions and any other writer, so these run as the table owner.
   it("rejects a milestone attached to another user's subquest, directly", async () => {
+    await expect(
+      sql(
+        "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($1, $2, 't', 'o', 5)",
+        [B, ID.subquestA1]
+      )
+    ).rejects.toMatchObject({ code: FOREIGN_KEY });
     await actAs(db, "authenticated", B);
     await expect(
       db.query(
         "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($1, $2, 't', 'o', 5)",
         [B, ID.subquestA1]
       )
-    ).rejects.toMatchObject({ code: FOREIGN_KEY });
-    await expect(
-      db.query(
-        "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($1, $2, 't', 'o', 5)",
-        [A, ID.subquestA1]
-      )
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("rejects a milestone attached to a missing subquest", async () => {
-    await actAs(db, "authenticated", A);
     await expect(
-      db.query(
+      sql(
         "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($1, $2, 't', 'o', 5)",
         [A, uuid(999)]
       )
@@ -558,9 +559,8 @@ describe("ownership", () => {
   });
 
   it("rejects a subquest whose stage is in another quest", async () => {
-    await actAs(db, "authenticated", A);
     await expect(
-      db.query(
+      sql(
         "insert into public.subquests (owner_id, quest_id, stage_id, title, outcome) values ($1, $2, $3, 't', 'o')",
         [A, ID.questA2, ID.stageA1]
       )
@@ -568,9 +568,8 @@ describe("ownership", () => {
   });
 
   it("keeps position unique within a subquest", async () => {
-    await actAs(db, "authenticated", A);
     await expect(
-      db.query(
+      sql(
         "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($1, $2, 't', 'o', 0)",
         [A, ID.subquestA1]
       )
@@ -606,16 +605,54 @@ describe("ownership", () => {
     expect((await subquestRow(id)).status).toBe("backlog");
   });
 
-  it("lets nobody write decisions directly except as their own, for their own subquest", async () => {
+  it("lets nobody write decisions directly, not even for their own subquest", async () => {
     await actAs(db, "authenticated", B);
     const insert = (owner: string, subquest: string) =>
       db.query(
         "insert into public.subquest_decisions (owner_id, subquest_id, explanation, pending_milestone_ids) values ($1, $2, 'x', '{}')",
         [owner, subquest]
       );
-    await expect(insert(A, ID.subquestA1)).rejects.toThrow(/row-level security/);
-    await expect(insert(B, ID.subquestA1)).rejects.toMatchObject({ code: FOREIGN_KEY });
-    await expect(insert(B, ID.subquestB1)).resolves.toBeDefined();
+    await expect(insert(A, ID.subquestA1)).rejects.toThrow(/permission denied/);
+    await expect(insert(B, ID.subquestB1)).rejects.toThrow(/permission denied/);
+  });
+
+  it("denies direct client writes that would skip the completion functions", async () => {
+    const { id, milestones } = await pilot();
+    await actAs(db, "authenticated", A);
+    for (const [statement, params] of [
+      [
+        "update public.subquests set status = 'completed', completed_at = now(), active_role = null where id = $1",
+        [id],
+      ],
+      ["update public.subquests set status = 'active', active_role = 'primary' where id = $1", [id]],
+      ["update public.subquests set completion_notes = 'x' where id = $1", [id]],
+      ["delete from public.subquests where id = $1", [id]],
+      [
+        "update public.milestones set completed_at = now(), evidence = 'x', notes = 'y' where id = $1",
+        [milestones[0].id],
+      ],
+      ["update public.milestones set position = 9 where id = $1", [milestones[0].id]],
+      ["delete from public.milestones where id = $1", [milestones[0].id]],
+      [
+        "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($2, $1, 't', 'o', 9)",
+        [id, A],
+      ],
+    ] as [string, unknown[]][]) {
+      await expect(db.query(statement, params), statement).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it("denies a direct milestone insert into a completed subquest", async () => {
+    const { id, milestones } = await pilot();
+    for (const m of milestones) expect((await completeMilestone(A, m.id)).error).toBeNull();
+    expect((await completeSubquest(A, id)).error).toBeNull();
+    await actAs(db, "authenticated", A);
+    await expect(
+      db.query(
+        "insert into public.milestones (owner_id, subquest_id, title, outcome, position) values ($1, $2, 't', 'o', 9)",
+        [A, id]
+      )
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("makes decisions append-only for clients", async () => {

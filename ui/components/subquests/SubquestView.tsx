@@ -22,7 +22,10 @@ type State =
 
 type Pending = { id: string; title: string }[];
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "");
+const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const statusBadge = (status: string) => (status === "completed" ? "badge-success" : "badge-neutral");
+
+const when =(iso: string | null) => (iso ? new Date(iso).toLocaleString() : "");
 
 // Evidence, notes and explanations are plain text: React escapes them, and
 // whitespace-pre-wrap keeps their line breaks. Nothing here becomes a link.
@@ -56,6 +59,8 @@ const SubquestView = ({
   const [explanation, setExplanation] = useState("");
   const [explanationError, setExplanationError] = useState<string | null>(null);
   const completeBusy = useRef(false);
+  // After a completion the clicked button is gone; focus moves here instead.
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Completing one milestone: the id whose form is open, and what was typed.
   const [openMilestone, setOpenMilestone] = useState<string | null>(null);
@@ -163,9 +168,11 @@ const SubquestView = ({
       setOpenMilestone(null);
       setMilestoneEvidence("");
       setMilestoneNotes("");
+      setMessage("Milestone completed.");
+      headingRef.current?.focus();
     } else if (result.status === 409) {
+      // The refetch banner already says what changed.
       await refetch(result.error?.error ?? "This subquest changed. The latest is shown.");
-      setMilestoneFailure(failureMessage(result, ""));
     } else {
       setMilestoneFailure(failureMessage(result, "Try again."));
     }
@@ -234,6 +241,8 @@ const SubquestView = ({
       replace(result.data);
       setConfirmPending(null);
       setOpenMilestone(null);
+      setMessage("Subquest completed.");
+      headingRef.current?.focus();
       return;
     }
 
@@ -270,13 +279,15 @@ const SubquestView = ({
         <Link className="link block" href={stagePath(questId, stageId)}>
           Back to the stage
         </Link>
-        <h1 className="text-3xl md:text-4xl font-extrabold break-words">{subquest.title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="text-3xl md:text-4xl font-extrabold break-words">
+          {subquest.title}
+        </h1>
         <p className="whitespace-pre-wrap break-words">{subquest.intendedOutcome}</p>
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="badge badge-neutral">{subquest.status}</span>
-          {subquest.slot && <span className="badge">{subquest.slot}</span>}
-          {subquest.effort && <span>Effort: {subquest.effort}</span>}
-          {subquest.importance && <span>Importance: {subquest.importance}</span>}
+          <span className={`badge ${statusBadge(subquest.status)}`}>{label(subquest.status)}</span>
+          {subquest.slot && <span className="badge">{label(subquest.slot)}</span>}
+          {subquest.effort && <span>Effort: {label(subquest.effort)}</span>}
+          {subquest.importance && <span>Importance: {label(subquest.importance)}</span>}
           {subquest.deadline && <span>Deadline: {subquest.deadline}</span>}
         </p>
       </div>
@@ -302,7 +313,7 @@ const SubquestView = ({
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-bold break-words">{milestone.title}</h3>
-                  <span className="badge badge-neutral">{milestone.status}</span>
+                  <span className={`badge ${statusBadge(milestone.status)}`}>{label(milestone.status)}</span>
                 </div>
                 <p className="whitespace-pre-wrap break-words">{milestone.outcomeStatement}</p>
 
