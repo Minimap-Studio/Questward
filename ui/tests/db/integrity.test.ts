@@ -24,6 +24,11 @@ afterAll(() => db.close());
 const run = (sql: string, params: unknown[] = []) =>
   sqlState(db.query(sql, params));
 
+// PGlite runs in WASM and its clock only has millisecond resolution (Postgres
+// itself has microseconds), so two writes in the same millisecond get the same
+// updated_at. Wait between writes that must be told apart.
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+
 describe("wrong-parent and foreign-owner associations", () => {
   it("accepts a current stage from the quest's own stages", async () => {
     expect(
@@ -384,8 +389,10 @@ describe("updated_at and revision", () => {
     const before = await meta(table, id);
     expect(before.revision).toBe(1);
 
+    await tick();
     await db.query(`update public.${table} set ${set} where id = $1`, [id]);
     const once = await meta(table, id);
+    await tick();
     await db.query(`update public.${table} set ${set} where id = $1`, [id]);
     const twice = await meta(table, id);
 
@@ -398,6 +405,7 @@ describe("updated_at and revision", () => {
 
   it.each(TABLES)("%s ignores a revision or timestamps sent by the client", async (table, id, set) => {
     const before = await meta(table, id);
+    await tick();
     await db.query(
       `update public.${table}
        set ${set}, revision = 99, created_at = '2000-01-01', updated_at = '2000-01-01'
@@ -448,6 +456,7 @@ describe("updated_at and revision", () => {
         [id]
       );
     const first = (await read()).rows[0].updated_at;
+    await tick();
     await db.query(`update public.${table} set updated_at = '2000-01-01' where id = $1`, [id]);
     const second = (await read()).rows[0].updated_at;
     expect(Date.parse(second)).toBeGreaterThan(Date.parse(first));
