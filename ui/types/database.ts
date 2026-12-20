@@ -13,6 +13,54 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      evidence_links: {
+        Row: {
+          created_at: string;
+          id: string;
+          label: string;
+          owner_id: string;
+          skill_id: string | null;
+          stage_id: string | null;
+          updated_at: string;
+          url: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          label: string;
+          owner_id?: string;
+          skill_id?: string | null;
+          stage_id?: string | null;
+          updated_at?: string;
+          url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          label?: string;
+          owner_id?: string;
+          skill_id?: string | null;
+          stage_id?: string | null;
+          updated_at?: string;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "evidence_links_skill_fkey";
+            columns: ["skill_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "skills";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "evidence_links_stage_fkey";
+            columns: ["stage_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "quest_stages";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
       milestones: {
         Row: {
           completed_at: string | null;
@@ -79,6 +127,7 @@ export type Database = {
           position: number;
           purpose: string | null;
           quest_id: string;
+          remaining_questions: string[] | null;
           revision: number;
           title: string;
           updated_at: string;
@@ -95,6 +144,7 @@ export type Database = {
           position: number;
           purpose?: string | null;
           quest_id: string;
+          remaining_questions?: string[] | null;
           revision?: number;
           title: string;
           updated_at?: string;
@@ -111,6 +161,7 @@ export type Database = {
           position?: number;
           purpose?: string | null;
           quest_id?: string;
+          remaining_questions?: string[] | null;
           revision?: number;
           title?: string;
           updated_at?: string;

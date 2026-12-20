@@ -16,6 +16,9 @@ export default async function EditQuest({
         <Link className="link block" href="/dashboard/quests">
           Back to your quests
         </Link>
+        <Link className="link block" href={`/dashboard/quests/${questId}/map`}>
+          View the progression map
+        </Link>
         <h1 className="text-3xl md:text-4xl font-extrabold">Edit quest</h1>
         <QuestEditor questId={questId} />
       </section>
