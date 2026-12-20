@@ -12,12 +12,14 @@ Questward helps people pursue long-term ambitions, not manage a global to-do lis
 What must exist at launch. One line per capability. Link each to the Todoist tasks that build it.
 
 - Private sign-in and per-user quests (B001).
+- Quest and stage editor: create a quest with an ordered path of stages and edit it without losing recorded work (B003).
 
 ## Out of scope for the MVP
 What is deliberately left for v1 and v2.
 
 - Social login, passwords and self-service sign-up (B001).
 - Subscription permissions (B001).
+- In the editor (B003): restoring archived stages, deleting or archiving quests, editing or deleting skills, drag and drop, branching paths, AI generation, offline drafts, stage activation and readiness assessment (B009).
 
 ## Key flows
 Sign-up and sign-in, the core loop, payment if any. One short section per flow, with the states a screen can be in.
@@ -27,14 +29,22 @@ Sign-up and sign-in, the core loop, payment if any. One short section per flow, 
 - **Email magic link only.** There is no Google or password sign-in. An unknown address gets the same "Check your emails!" message as a known one, so the form doesn't reveal who has an account. Other failures show an error and keep the typed address.
 - **Private area.** Everything under `/dashboard` is private. A signed-out visit goes to `/signin` and, after signing in, returns to the page that was asked for. Only destinations inside `/dashboard` are honored; anything else lands on `/dashboard`. A failed or expired link returns to `/signin` with an error.
 - **Sessions.** A refresh keeps a valid session. Sign-out does a full page load, so no quest content or unsent text survives, even through the Back button. If the signed-in account changes or signs out in another tab, an open private page reloads or goes to sign-in.
-- **Dashboard (first version).** A "Quests" list, newest first, with a "No quests yet" empty state and a title form (idle, submitting, error). A failed save keeps what was typed.
+- **Dashboard.** A link to "Your quests". The title form and list of B001 moved into the quest list and editor below.
+
+### Quest and stage editor (B003)
+- **Your quests** (`/dashboard/quests`): the user's own quests, most recently changed first, each linking to its editor, with a deadline when it has one. States: loading, empty ("No quests yet. Start with an ambition you care about."), load error with Retry, signed out with a sign-in link. **New quest** opens an empty editor.
+- **One form for new and existing quests.** Required: title (120 characters), purpose, and at least one stage with a name. Optional: audience and a deadline, which may be any date, past included, and is never forced. A stage has a name (120), purpose, capabilities, suggested pilot (2000 each) and readiness criteria (500 each, text required). At most 20 stages on the path and 20 criteria per stage. Saving creates or updates everything at once; **saving never activates a stage, subquest or project**.
+- **Order.** Stages keep the order they were saved in. Each has **Move up** and **Move down** buttons named for the stage, so the whole path can be edited with the keyboard. Ids do not change on rename or reorder, so anything pointing at a stage keeps pointing at it.
+- **Skills.** Per stage: tick from the user's own skills or add one by name (a name the user already has, in any case, is that skill). Another user's skill cannot be linked.
+- **Removing a stage.** A stage never saved is just removed. A saved stage nothing points at can be **deleted**. A stage with recorded work (a subquest points at it) can only be **archived**: after confirming and saving, it and everything referencing it stay, shown apart under "Archived stages" marked `Archived`. Archived stages are read-only and cannot be restored yet. A quest always keeps at least one non-archived stage.
+- **Errors never lose input.** Empty or whitespace-only required text shows an error on that field, linked to it for screen readers, and focus moves to the first one. A stale save (someone saved first) is refused with 409: the editor keeps its input, says so, and offers **Reload latest (discards your edits)**. Network and server errors keep the input and offer a retry; a signed-out save offers a sign-in link that opens in a new tab.
 
 ## Data model
 The main entities and how they relate. Note which data is personal.
 
 - **Ownership rule.** Every user-owned record belongs to exactly one user, taken from the signed-in session, never from submitted data. Row-level security enforces it in the database, and nested records must share their parent's owner. Each task that adds a table adds its own security rules and cross-user tests.
-- **Quest** (B001, extended by B002): title (1–200 characters, not just spaces), purpose, audience, optional deadline, status (`active`, `paused`, `completed` or `archived`; several quests can be active), current stage, created and updated dates. Personal. Deleting a user deletes everything below.
-- **Stage** (B002): belongs to one quest. Title, purpose, position (unique within the quest), pilot suggestion, completion time, and whether the user has assessed it as available. A quest's current stage must be one of its own stages. A stage with subquests cannot be deleted.
+- **Quest** (B001, extended by B002): title (1–120 characters in the editor, 200 in the database, not just spaces), purpose, audience, optional deadline, status (`active`, `paused`, `completed` or `archived`; several quests can be active), current stage, created and updated dates. Personal. Deleting a user deletes everything below.
+- **Stage** (B002, extended by B003): belongs to one quest. Title (shown as the stage name), purpose, capabilities, position (unique within the quest), pilot suggestion, completion time, whether the user has assessed it as available, and an archived time. A quest's current stage must be one of its own stages. **Referenced** means another record points at the stage; today that is a subquest, and later tasks (milestones, journal, evidence, decisions) extend one database function, `stage_is_referenced`. A referenced stage cannot be deleted by any path: the database itself refuses a direct DELETE with 23503. Deleting a quest or user still removes their stages. A quest's current-stage pointer does not count as a reference: deleting that stage clears it (B009 decides what choosing a stage means).
   - **Readiness criteria**: ordered lines on a stage, each assessed by the user as `not_assessed` (default), `not_met` or `met`.
   - **Skills**: a user's own named capabilities, unique per user ignoring case, linked to stages (a skill links to a stage once).
   - **Display status** (a database view): `current` if it is the quest's current stage, else `completed` if it has a completion time, else `available` if the user assessed it so, else `later`.
@@ -45,7 +55,8 @@ The main entities and how they relate. Note which data is personal.
 - **Not built yet.** Cycles, commitments and routines (slice 2); journal entries, evidence links and cycle reviews (slice 3).
 - **What the database refuses.** Rows that point at another user's parent, or at the wrong parent (a subquest whose stage is in another quest, a current stage from another quest), are rejected by the database itself, not only by row-level security. Errors keep their standard codes so features can map them: duplicates and a taken active role are 23505 (409); bad references are 23503 and bad values are 23514 (400).
 - **Recovery.** See `docs/recovery.md` for backups, restores and rolling back migrations.
-- **API behavior.** Signed out: 401. Another user's record or a missing one: the same 404, so ids can't be probed. Invalid input: 400. Stale state or capacity conflicts: 409.
+- **API behavior.** Signed out: 401. Another user's record or a missing one, and a malformed id: the same 404, so ids can't be probed. Invalid input: 400, with a message per field under its path (`stages.2.name`). Stale state, capacity conflicts or deleting a referenced stage: 409 (`code` is `stale` or `referenced`). The owner is always the session user; a user id in a request is rejected. Database messages are never returned, and free text is never logged.
+- **Saving a quest (B003).** One atomic database function, `save_quest`, runs as the signed-in user. Order of checks: the quest is yours (404), the revision matches (409), then the payload: it lists every non-archived stage that stays, and each other non-archived stage must be named in `archiveStageIds` or `deleteStageIds`. Leaving one out is a 400, never a delete. Any failure changes nothing. Routes: `GET`/`POST /api/quests`, `GET`/`PUT /api/quests/[questId]`, `GET`/`POST /api/skills`.
 
 ## Pricing and plans
 Plans, limits, prices, trial rules.

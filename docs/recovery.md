@@ -44,10 +44,11 @@ supabase migration repair --db-url "$DATABASE_URL" --status reverted <timestamp>
 
 Order, newest first:
 
-1. `20261217000200_subquests_and_milestones.sql`
-2. `20261217000100_stages_and_skills.sql`
-3. `20261217000000_quest_foundation.sql` (renames `quests.owner_id` back to `user_id`; the app code at this version needs `owner_id`, so deploy the matching older code first)
-4. `20261214000000_create_quests.sql` (deletes every quest)
+1. `20261220000000_quest_stage_editor.sql` (deletes every stage's capabilities; archived stages become ordinary stages again, and nothing else is lost)
+2. `20261217000200_subquests_and_milestones.sql`
+3. `20261217000100_stages_and_skills.sql`
+4. `20261217000000_quest_foundation.sql` (renames `quests.owner_id` back to `user_id`; the app code at this version needs `owner_id`, so deploy the matching older code first)
+5. `20261214000000_create_quests.sql` (deletes every quest)
 
 If a rollback fails halfway, `--single-transaction` leaves the database as it was. Restore from the backup instead of editing by hand.
 
