@@ -13,6 +13,60 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      commitment_state: {
+        Row: {
+          owner_id: string;
+          revision: number;
+          updated_at: string;
+        };
+        Insert: {
+          owner_id: string;
+          revision?: number;
+          updated_at?: string;
+        };
+        Update: {
+          owner_id?: string;
+          revision?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      decision_events: {
+        Row: {
+          created_at: string;
+          id: string;
+          other_subquest_id: string | null;
+          owner_id: string;
+          promoted_subquest_id: string | null;
+          reason: string | null;
+          role: string | null;
+          subquest_id: string;
+          type: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          other_subquest_id?: string | null;
+          owner_id: string;
+          promoted_subquest_id?: string | null;
+          reason?: string | null;
+          role?: string | null;
+          subquest_id: string;
+          type: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          other_subquest_id?: string | null;
+          owner_id?: string;
+          promoted_subquest_id?: string | null;
+          reason?: string | null;
+          role?: string | null;
+          subquest_id?: string;
+          type?: string;
+        };
+        Relationships: [];
+      };
       evidence_links: {
         Row: {
           created_at: string;
@@ -547,9 +601,32 @@ export type Database = {
         };
         Returns: string;
       };
-      release_slot: {
+      get_commitments: {
         Args: Record<PropertyKey, never>;
-        Returns: undefined;
+        Returns: Json;
+      };
+      activate_subquest: {
+        Args: { p_revision: number; p_role: string; p_subquest_id: string };
+        Returns: Json;
+      };
+      release_subquest: {
+        Args: {
+          p_reason?: string | null;
+          p_revision: number;
+          p_subquest_id: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
+      replace_subquest: {
+        Args: {
+          p_incoming_id: string;
+          p_outgoing_id: string;
+          p_reason?: string | null;
+          p_revision: number;
+          p_role: string;
+        };
+        Returns: Json;
       };
       referenced_stage_ids: {
         Args: { p_quest_id: string };

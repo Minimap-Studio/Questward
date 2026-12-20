@@ -483,6 +483,7 @@ describe("slots on completion", () => {
 
   it("never touches another user's slots", async () => {
     await setRole(ID.subquestA2, "primary");
+    await setRole(ID.subquestB1, "primary");
     await setRole(ID.subquestB2, "secondary");
 
     await completeSubquest(A, ID.subquestA2);
@@ -497,7 +498,7 @@ describe("slots on completion", () => {
       await sql("update public.subquests set status = 'active', active_role = 'primary' where id = $1", [ID.subquestA2], other);
       await sql("update public.subquests set status = 'active', active_role = 'secondary' where id = $1", [ID.subquestA3], other);
       await sql(
-        "create or replace function public.release_slot() returns void language plpgsql as $$ begin raise exception 'boom'; end $$",
+        "create or replace function public.promote_secondary(p_owner uuid) returns uuid language plpgsql as $$ begin raise exception 'boom'; end $$",
         [],
         other
       );
@@ -519,14 +520,12 @@ describe("slots on completion", () => {
     }
   }, 30_000);
 
-  it("takes no user id: release_slot works on the caller's slots only", async () => {
-    await setRole(ID.subquestA3, "secondary");
-    await setRole(ID.subquestB2, "secondary");
-
-    expect((await as(A, "select public.release_slot()")).error).toBeNull();
-
-    expect(await subquestRow(ID.subquestA3)).toMatchObject({ active_role: "primary" });
-    expect(await subquestRow(ID.subquestB2)).toMatchObject({ active_role: "secondary" });
+  it("keeps the promotion helper away from clients, which could name another user", async () => {
+    // B005 replaced release_slot() with an internal promote_secondary(owner).
+    expect((await as(A, "select public.promote_secondary($1)", [B])).error?.message).toMatch(
+      /permission denied for function/
+    );
+    expect((await as(A, "select public.release_slot()")).error?.message).toMatch(/does not exist/);
   });
 });
 
@@ -670,7 +669,10 @@ describe("ownership", () => {
     await actAs(db, "anon");
     await expect(db.query("select * from public.subquest_decisions")).rejects.toThrow(/permission denied/);
     for (const call of [
-      "select public.release_slot()",
+      "select public.activate_subquest(null, 'primary', 0)",
+      "select public.release_subquest(null, 'paused', 0, null)",
+      "select public.replace_subquest(null, null, 'primary', 0, null)",
+      "select public.get_commitments()",
       "select public.create_subquest(null, 't', 'o', null, null, null, '[]')",
       "select public.add_milestone(null, 't', 'o')",
       "select public.complete_milestone(null, null, null)",

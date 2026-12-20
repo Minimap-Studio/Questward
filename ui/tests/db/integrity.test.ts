@@ -260,8 +260,9 @@ describe("active roles", () => {
   });
 
   it("rejects a second secondary, even in another quest", async () => {
-    expect(await activate(ID.subquestA1, "secondary")).toBeNull();
-    expect(await activate(ID.subquestA2, "secondary")).toBe(UNIQUE);
+    // A secondary needs a primary (B005's deferred trigger), so there is one.
+    expect(await activate(ID.subquestA1, "primary")).toBeNull();
+    expect(await activate(ID.subquestA2, "secondary")).toBeNull();
     expect(await activate(ID.subquestA3, "secondary")).toBe(UNIQUE);
   });
 
