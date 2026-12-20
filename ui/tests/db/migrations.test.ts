@@ -134,7 +134,18 @@ describe("migrations", () => {
     expect(noOwnerIndex).toEqual([]);
   }, 30_000);
 
-  it("keep functions security invoker with an empty search path", async () => {
+  // The only functions allowed to run as their owner. B004 removed clients' direct
+  // writes to subquests and milestones, so these are the write path. Each takes the
+  // user from auth.uid(), never an argument. Adding to this list needs a review.
+  const SECURITY_DEFINER = [
+    "add_milestone",
+    "complete_milestone",
+    "complete_subquest",
+    "create_subquest",
+    "release_slot",
+  ];
+
+  it("keep functions security invoker with an empty search path, except the listed write functions", async () => {
     const db = track(await migratedDb());
     const { rows } = await db.query<{ proname: string; prosecdef: boolean; proconfig: string[] }>(
       `select proname, prosecdef, proconfig from pg_proc
@@ -142,9 +153,12 @@ describe("migrations", () => {
     );
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
-      expect(row.prosecdef, row.proname).toBe(false);
+      expect(row.prosecdef, row.proname).toBe(SECURITY_DEFINER.includes(row.proname));
       expect(row.proconfig, row.proname).toContain('search_path=""');
     }
+    // The list stays honest: every name on it exists and is security definer.
+    const definers = rows.filter((r) => r.prosecdef).map((r) => r.proname);
+    expect(definers.sort()).toEqual([...SECURITY_DEFINER].sort());
   }, 30_000);
 
   it("roll back one at a time, then apply again, to the same schema", async () => {

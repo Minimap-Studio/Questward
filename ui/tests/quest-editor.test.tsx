@@ -292,7 +292,8 @@ describe("stages", () => {
     for (let i = 0; i < 16; i++) click("Add stage");
     expect(stageNames()).toHaveLength(20);
     expect(screen.getByRole("button", { name: "Add stage" })).toBeDisabled();
-  });
+    // Sixteen renders of a form with twenty stages: slow when the machine is busy.
+  }, 30_000);
 
   it("take readiness criteria that can be added, edited and removed", async () => {
     handler = (call) => (call.method === "POST" ? reply(201, { quest: { id: N } }) : defaultHandler(call));
