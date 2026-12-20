@@ -101,6 +101,7 @@ describe("migrations", () => {
       "skills",
       "stage_criteria",
       "stage_skills",
+      "subquest_decisions",
       "subquest_dependencies",
       "subquests",
     ]);
