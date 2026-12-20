@@ -94,6 +94,8 @@ describe("migrations", () => {
        order by relname`
     );
     expect(rows.map((row) => row.relname)).toEqual([
+      "commitment_state",
+      "decision_events",
       "evidence_links",
       "milestones",
       "quest_stage_display",
@@ -137,12 +139,25 @@ describe("migrations", () => {
   // B004 removed clients' direct writes to subquests and milestones, so these
   // functions run as their owner and filter on auth.uid() themselves. Any other
   // function must run as the caller.
+  // B005 adds the commitment functions, their helpers and the trigger functions.
   const SECURITY_DEFINER = [
+    "activate_subquest",
     "add_milestone",
+    "bump_commitments",
+    "check_secondary_has_primary",
+    "commitment_item",
+    "commitments_json",
     "complete_milestone",
     "complete_subquest",
     "create_subquest",
-    "release_slot",
+    "get_commitments",
+    "lock_commitments",
+    "log_decision",
+    "promote_secondary",
+    "release_roles_after_delete",
+    "release_roles_on_quest_archive",
+    "release_subquest",
+    "replace_subquest",
   ];
 
   it("keep functions security invoker, bar the audited few, with an empty search path", async () => {

@@ -94,10 +94,16 @@ describe("row-level security configuration", () => {
        where relnamespace = 'public'::regnamespace and relkind = 'r'
        order by relname`
     );
-    // subquest_decisions is append-only for clients, so tests/db/subquests.test.ts
-    // covers it instead.
+    // subquest_decisions (B004), commitment_state and decision_events (B005) are
+    // read-only for clients, so tests/db/subquests.test.ts and
+    // tests/db/commitments.test.ts cover them instead.
     expect(rows.map((row) => row.relname)).toEqual(
-      [...TABLES.map((entry) => entry.table), "subquest_decisions"].sort()
+      [
+        ...TABLES.map((entry) => entry.table),
+        "subquest_decisions",
+        "commitment_state",
+        "decision_events",
+      ].sort()
     );
   });
 
@@ -124,9 +130,10 @@ describe("row-level security configuration", () => {
       `select tablename, roles::text, qual, with_check from pg_policies
        where schemaname = 'public'`
     );
-    // Four per writable table; one (select) per read-only table and decisions.
+    // Four per writable table; one (select) per read-only table and the three
+    // read-only tables outside TABLES.
     const readOnly = TABLES.filter((entry) => entry.readOnly).length;
-    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 1);
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 3);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);

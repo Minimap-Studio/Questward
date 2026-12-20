@@ -44,6 +44,7 @@ supabase migration repair --db-url "$DATABASE_URL" --status reverted <timestamp>
 
 Order, newest first:
 
+0. `20261223000000_commitments.sql` (B005; deletes every decision event and commitment revision; subquests keep their status and roles, and B004's `release_slot` and `complete_subquest` come back. Deploy the matching older code first: it calls neither `activate_subquest` nor the `/api/commitments` routes)
 1. `20261220000000_quest_stage_editor.sql` (deletes every stage's capabilities; archived stages become ordinary stages again, and nothing else is lost)
 2. `20261217000200_subquests_and_milestones.sql`
 3. `20261217000100_stages_and_skills.sql`
