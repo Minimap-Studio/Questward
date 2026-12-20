@@ -538,6 +538,7 @@ describe("deleting a user", () => {
     "subquests",
     "subquest_dependencies",
     "milestones",
+    "evidence_links",
   ];
 
   it("removes everything they own and nothing else", async () => {

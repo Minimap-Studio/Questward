@@ -38,6 +38,12 @@ const TABLES: { table: string; rowId: string; insertForA: string }[] = [
       values ('${A}', '${ID.stageA2}', '${ID.skillA1}')`,
   },
   {
+    table: "evidence_links",
+    rowId: ID.evidenceA1,
+    insertForA: `insert into public.evidence_links (owner_id, label, stage_id)
+      values ('${A}', 'New', '${ID.stageA2}')`,
+  },
+  {
     table: "subquests",
     rowId: ID.subquestA1,
     insertForA: `insert into public.subquests (owner_id, quest_id, stage_id, title, outcome)

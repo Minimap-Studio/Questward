@@ -96,6 +96,8 @@ export const ID = {
   dependencyB1: uuid(702),
   milestoneA1: uuid(801),
   milestoneB1: uuid(802),
+  evidenceA1: uuid(901), // skillA1 only
+  evidenceB1: uuid(902), // skillB1 only
 };
 
 /** Replaces all data with two users who each own a small, valid tree. */
@@ -134,5 +136,8 @@ export async function seed(db: PGlite) {
     insert into public.milestones (id, owner_id, subquest_id, title, outcome, position) values
       ('${ID.milestoneA1}', '${A}', '${ID.subquestA1}', 'A milestone', 'Outcome', 0),
       ('${ID.milestoneB1}', '${B}', '${ID.subquestB1}', 'B milestone', 'Outcome', 0);
+    insert into public.evidence_links (id, owner_id, label, url, skill_id) values
+      ('${ID.evidenceA1}', '${A}', 'A evidence', 'https://example.com/a', '${ID.skillA1}'),
+      ('${ID.evidenceB1}', '${B}', 'B evidence', 'https://example.com/b', '${ID.skillB1}');
   `);
 }
