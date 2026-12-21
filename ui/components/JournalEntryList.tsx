@@ -28,6 +28,12 @@ export default function JournalEntryList({
         <li key={entry.id} className="rounded-box border border-base-300 p-4 space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="badge">{ENTRY_TYPE_LABELS[entry.entryType] ?? entry.entryType}</span>
+            {entry.practiceKind ? (
+              <span className="badge badge-outline">
+                {entry.practiceKind === "minimum" ? "Minimum version" : "Full session"}
+                {entry.actualMinutes ? `, ${entry.actualMinutes} minutes` : ""}
+              </span>
+            ) : null}
             <time dateTime={entry.occurredAt} className="opacity-70">
               {when(entry.occurredAt)}
             </time>

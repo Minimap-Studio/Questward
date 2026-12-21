@@ -225,10 +225,12 @@ export type Database = {
       };
       journal_entries: {
         Row: {
+          actual_minutes: number | null;
           body: string;
           client_request_id: string;
           contribution: string | null;
           created_at: string;
+          cycle_id: string | null;
           entry_type: string;
           id: string;
           lesson: string | null;
@@ -236,19 +238,23 @@ export type Database = {
           occurred_at: string;
           origin: string;
           owner_id: string;
+          practice_kind: string | null;
           quest_id: string;
           result: string | null;
           resume_note: string | null;
+          routine_id: string | null;
           stage_id: string | null;
           subquest_id: string | null;
           work_status: string | null;
           work_url: string | null;
         };
         Insert: {
+          actual_minutes?: number | null;
           body: string;
           client_request_id: string;
           contribution?: string | null;
           created_at?: string;
+          cycle_id?: string | null;
           entry_type: string;
           id?: string;
           lesson?: string | null;
@@ -256,19 +262,23 @@ export type Database = {
           occurred_at: string;
           origin?: string;
           owner_id?: string;
+          practice_kind?: string | null;
           quest_id: string;
           result?: string | null;
           resume_note?: string | null;
+          routine_id?: string | null;
           stage_id?: string | null;
           subquest_id?: string | null;
           work_status?: string | null;
           work_url?: string | null;
         };
         Update: {
+          actual_minutes?: number | null;
           body?: string;
           client_request_id?: string;
           contribution?: string | null;
           created_at?: string;
+          cycle_id?: string | null;
           entry_type?: string;
           id?: string;
           lesson?: string | null;
@@ -276,9 +286,11 @@ export type Database = {
           occurred_at?: string;
           origin?: string;
           owner_id?: string;
+          practice_kind?: string | null;
           quest_id?: string;
           result?: string | null;
           resume_note?: string | null;
+          routine_id?: string | null;
           stage_id?: string | null;
           subquest_id?: string | null;
           work_status?: string | null;
@@ -290,6 +302,20 @@ export type Database = {
             columns: ["milestone_id", "owner_id"];
             isOneToOne: false;
             referencedRelation: "milestones";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "journal_entries_routine_cycle_fkey";
+            columns: ["routine_id", "cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
+            referencedColumns: ["id", "cycle_id"];
+          },
+          {
+            foreignKeyName: "journal_entries_routine_fkey";
+            columns: ["routine_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
             referencedColumns: ["id", "owner_id"];
           },
           {
@@ -477,6 +503,116 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "quest_stages";
             referencedColumns: ["id", "quest_id"];
+          },
+        ];
+      };
+      routine_revisions: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          owner_id: string;
+          plan: Json;
+          revision_no: number;
+          routine_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          owner_id?: string;
+          plan: Json;
+          revision_no: number;
+          routine_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          owner_id?: string;
+          plan?: Json;
+          revision_no?: number;
+          routine_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "routine_revisions_routine_fkey";
+            columns: ["routine_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
+      routines: {
+        Row: {
+          commitment_id: string;
+          created_at: string;
+          cue: string;
+          cycle_id: string;
+          id: string;
+          minimum_version: string;
+          name: string;
+          owner_id: string;
+          revision: number;
+          session_minutes: number;
+          start_time: string | null;
+          status: string;
+          timezone: string | null;
+          updated_at: string;
+          weekdays: number[];
+          weekly_minutes: number;
+        };
+        Insert: {
+          commitment_id: string;
+          created_at?: string;
+          cue: string;
+          cycle_id: string;
+          id?: string;
+          minimum_version: string;
+          name: string;
+          owner_id?: string;
+          revision?: number;
+          session_minutes: number;
+          start_time?: string | null;
+          status?: string;
+          timezone?: string | null;
+          updated_at?: string;
+          weekdays: number[];
+          weekly_minutes?: number;
+        };
+        Update: {
+          commitment_id?: string;
+          created_at?: string;
+          cue?: string;
+          cycle_id?: string;
+          id?: string;
+          minimum_version?: string;
+          name?: string;
+          owner_id?: string;
+          revision?: number;
+          session_minutes?: number;
+          start_time?: string | null;
+          status?: string;
+          timezone?: string | null;
+          updated_at?: string;
+          weekdays?: number[];
+          weekly_minutes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "routines_commitment_cycle_fkey";
+            columns: ["commitment_id", "cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycle_commitments";
+            referencedColumns: ["id", "cycle_id"];
+          },
+          {
+            foreignKeyName: "routines_commitment_owner_fkey";
+            columns: ["commitment_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "cycle_commitments";
+            referencedColumns: ["id", "owner_id"];
           },
         ];
       };
@@ -839,6 +975,52 @@ export type Database = {
       cycle_whole_minutes: {
         Args: { p_value: Json };
         Returns: number;
+      };
+      create_routine: {
+        Args: {
+          p_commitment_id: string;
+          p_cue: string;
+          p_minimum_version: string;
+          p_name: string;
+          p_session_minutes: number;
+          p_start_time?: string | null;
+          p_timezone?: string | null;
+          p_weekdays: number[];
+        };
+        Returns: Json;
+      };
+      list_routines: {
+        Args: { p_cycle_id?: string | null };
+        Returns: Json;
+      };
+      record_practice: {
+        Args: {
+          p_actual_minutes?: number | null;
+          p_client_request_id: string;
+          p_kind: string;
+          p_notes?: string | null;
+          p_occurred_at: string;
+          p_routine_id: string;
+        };
+        Returns: Json;
+      };
+      set_routine_status: {
+        Args: { p_expected_revision: number; p_routine_id: string; p_status: string };
+        Returns: Json;
+      };
+      update_routine: {
+        Args: {
+          p_cue: string;
+          p_expected_revision: number;
+          p_minimum_version: string;
+          p_name: string;
+          p_routine_id: string;
+          p_session_minutes: number;
+          p_start_time?: string | null;
+          p_timezone?: string | null;
+          p_weekdays: number[];
+        };
+        Returns: Json;
       };
       get_current_cycle: {
         Args: Record<PropertyKey, never>;

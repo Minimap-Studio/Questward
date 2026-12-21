@@ -78,6 +78,8 @@ const TS_TYPE: Record<string, string> = {
   bigint: "number",
   boolean: "boolean",
   jsonb: "Json",
+  "smallint[]": "number[]",
+  "time without time zone": "string",
 };
 
 type DbColumn = {

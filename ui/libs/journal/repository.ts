@@ -8,7 +8,7 @@ type Client = SupabaseClient<Database>;
 export type JournalRow = Database["public"]["Tables"]["journal_entries"]["Row"];
 
 export const ENTRY_COLUMNS =
-  "id,quest_id,stage_id,subquest_id,milestone_id,entry_type,origin,occurred_at,created_at,body,work_url,work_status,contribution,result,lesson,resume_note";
+  "id,quest_id,stage_id,subquest_id,milestone_id,entry_type,origin,occurred_at,created_at,body,work_url,work_status,contribution,result,lesson,resume_note,routine_id,practice_kind,actual_minutes";
 
 const iso = (value: string) => {
   const date = new Date(value);
@@ -32,6 +32,9 @@ export const toJournalEntry = (row: JournalRow): JournalEntry => ({
   result: row.result,
   lesson: row.lesson,
   resumeNote: row.resume_note,
+  routineId: row.routine_id,
+  practiceKind: row.practice_kind as JournalEntry["practiceKind"],
+  actualMinutes: row.actual_minutes,
 });
 
 /** Saves an entry once per client request id. A repeat returns the first entry. */
