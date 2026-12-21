@@ -97,7 +97,8 @@ describe("row-level security configuration", () => {
     // subquest_decisions (B004), commitment_state and decision_events (B005) are
     // read-only for clients, so tests/db/subquests.test.ts and
     // tests/db/commitments.test.ts cover them instead. journal_entries is
-    // insert-only for clients, so tests/db/journal.test.ts does.
+    // insert-only for clients, so tests/db/journal.test.ts does. subquest_resume_points
+    // (B012) is read-only for clients: tests/db/journal-history.test.ts.
     expect(rows.map((row) => row.relname)).toEqual(
       [
         ...TABLES.map((entry) => entry.table),
@@ -108,6 +109,7 @@ describe("row-level security configuration", () => {
         "cycle_commitments",
         "cycle_revisions",
         "journal_entries",
+        "subquest_resume_points",
       ].sort()
     );
   });
@@ -140,7 +142,7 @@ describe("row-level security configuration", () => {
     // decision_events, and B006's three cycle tables); two (select, insert) for
     // journal entries.
     const readOnly = TABLES.filter((entry) => entry.readOnly).length;
-    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 6 + 2);
+    expect(rows.length).toBe((TABLES.length - readOnly) * 4 + readOnly + 6 + 1 + 2);
     for (const row of rows) {
       expect(row.roles).toBe("{authenticated}");
       expect(`${row.qual}${row.with_check}`).toMatch(/owner_id/);

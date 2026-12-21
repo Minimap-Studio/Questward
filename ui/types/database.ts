@@ -673,6 +673,41 @@ export type Database = {
           },
         ];
       };
+      subquest_resume_points: {
+        Row: {
+          note: string | null;
+          owner_id: string;
+          source_entry_id: string | null;
+          subquest_id: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          note?: string | null;
+          owner_id?: string;
+          source_entry_id?: string | null;
+          subquest_id: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          note?: string | null;
+          owner_id?: string;
+          source_entry_id?: string | null;
+          subquest_id?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subquest_resume_points_subquest_fkey";
+            columns: ["subquest_id", "owner_id"];
+            isOneToOne: true;
+            referencedRelation: "subquests";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
       subquests: {
         Row: {
           active_role: string | null;
@@ -839,6 +874,28 @@ export type Database = {
       cycle_whole_minutes: {
         Args: { p_value: Json };
         Returns: number;
+      };
+      clear_resume_note: {
+        Args: { p_expected_version: number; p_subquest_id: string };
+        Returns: Json;
+      };
+      get_resume_point: {
+        Args: { p_subquest_id: string };
+        Returns: Json;
+      };
+      list_journal: {
+        Args: {
+          p_after_created?: string | null;
+          p_after_id?: string | null;
+          p_after_occurred?: string | null;
+          p_limit?: number;
+          p_quest_id: string;
+        };
+        Returns: Json;
+      };
+      replace_resume_note: {
+        Args: { p_expected_version: number; p_note: string; p_subquest_id: string };
+        Returns: Json;
       };
       get_current_cycle: {
         Args: Record<PropertyKey, never>;

@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ButtonAccount from "@/components/ButtonAccount";
 import JournalCaptureForm, { type CaptureQuest } from "@/components/JournalCaptureForm";
-import JournalEntryList from "@/components/JournalEntryList";
+import JournalHistory from "@/components/journal/JournalHistory";
 import config from "@/config";
-import { listRecentEntries } from "@/libs/journal/repository";
+import { getCommitments } from "@/libs/commitments/repository";
+import { listJournalPage, type HistoryPage } from "@/libs/journal/history";
+import { listQuests } from "@/libs/quests/repository";
 import { createClient } from "@/libs/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +30,7 @@ export default async function JournalPage({
   const query = await searchParams;
 
   // Row-level security scopes these to the user; the owner filter says so too.
-  const [quests, stages, subquests, milestones, entries] = await Promise.all([
+  const [quests, stages, subquests, milestones, questList, commitments] = await Promise.all([
     supabase.from("quests").select("id,title").eq("owner_id", user.id).order("title"),
     supabase
       .from("quest_stages")
@@ -41,7 +43,9 @@ export default async function JournalPage({
       .select("id,subquest_id,title")
       .eq("owner_id", user.id)
       .order("position"),
-    listRecentEntries(supabase, user.id, 20),
+    listQuests(supabase, user.id),
+    // Where the primary project lives. A failure here only means no default.
+    getCommitments(supabase).catch((): null => null),
   ]);
   for (const result of [quests, stages, subquests, milestones]) {
     if (result.error) throw new Error("Could not load your quests");
@@ -83,7 +87,29 @@ export default async function JournalPage({
     }
   }
 
-  const questTitles = Object.fromEntries(tree.map((q) => [q.id, q.title]));
+  // The quest whose history shows: one the user chose, else the capture form's, else the
+  // quest holding the primary project, else the first in the quest list's order.
+  // `quest` is an id, never text: an unknown or someone else's quest is a 404.
+  const chosen = query.quest;
+  if (chosen !== undefined && (typeof chosen !== "string" || !questList.some((q) => q.id === chosen))) {
+    notFound();
+  }
+  const primaryQuest = commitments?.primary?.questId;
+  const historyQuestId =
+    (chosen as string | undefined) ??
+    given.questId ??
+    (questList.some((q) => q.id === primaryQuest) ? primaryQuest : undefined) ??
+    questList[0]?.id;
+
+  let firstPage: HistoryPage | null = null;
+  if (historyQuestId) {
+    try {
+      firstPage = await listJournalPage(supabase, historyQuestId);
+    } catch {
+      // The component shows "Could not load the journal" with Retry, not an empty list.
+      firstPage = null;
+    }
+  }
 
   return (
     <main className="min-h-screen p-8 pb-24">
@@ -92,8 +118,28 @@ export default async function JournalPage({
         <h1 className="text-3xl md:text-4xl font-extrabold">Journal</h1>
         <JournalCaptureForm quests={tree} preselection={given} />
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold">Recent entries</h2>
-          <JournalEntryList entries={entries} questTitles={questTitles} />
+          <h2 className="text-2xl font-bold">History</h2>
+          {historyQuestId ? (
+            <>
+              <nav aria-label="Quests" className="flex flex-wrap gap-2">
+                {questList.map((q) => (
+                  <Link
+                    key={q.id}
+                    href={`/dashboard/journal?quest=${q.id}`}
+                    aria-current={q.id === historyQuestId ? "page" : undefined}
+                    className={`btn btn-sm ${q.id === historyQuestId ? "btn-primary" : ""}`}
+                  >
+                    {q.title}
+                  </Link>
+                ))}
+              </nav>
+              <JournalHistory key={historyQuestId} questId={historyQuestId} initial={firstPage} />
+            </>
+          ) : (
+            <p className="opacity-70">
+              No quests yet. <Link className="link" href="/dashboard/quests/new">Start with an ambition you care about.</Link>
+            </p>
+          )}
         </div>
         <Link className="link block" href="/dashboard">
           Back to the dashboard
