@@ -100,6 +100,7 @@ describe("migrations", () => {
       "cycles",
       "decision_events",
       "evidence_links",
+      "journal_entries",
       "milestones",
       "quest_stage_display",
       "quest_stages",

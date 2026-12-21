@@ -1,5 +1,5 @@
 // Cycle dates, for the preview. The same rules as start_cycle in
-// supabase/migrations/20261224000000_create_cycles.sql, and tests/cycles-dates.test.ts
+// supabase/migrations/20261225000000_create_cycles.sql, and tests/cycles-dates.test.ts
 // runs both on one table of cases.
 //
 // A date is a calendar date: a `YYYY-MM-DD` string. There is no clock, no time

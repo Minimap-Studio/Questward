@@ -31,7 +31,7 @@
 -- review date is start + 1 month, which Postgres clamps to the last day (Jan 31
 -- gives Feb 28, or Feb 29 in a leap year). Neither depends on time zones or DST.
 --
--- Rollback: supabase/rollback/20261224000000_create_cycles.sql
+-- Rollback: supabase/rollback/20261225000000_create_cycles.sql
 
 -- Pure helpers ---------------------------------------------------------------
 

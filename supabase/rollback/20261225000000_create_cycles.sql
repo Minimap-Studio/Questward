@@ -1,4 +1,4 @@
--- Undoes migrations/20261224000000_create_cycles.sql.
+-- Undoes migrations/20261225000000_create_cycles.sql.
 -- Deletes every cycle, commitment snapshot and cycle revision. Nothing else
 -- (quests, subquests, active roles) is touched.
 
