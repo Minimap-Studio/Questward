@@ -31,6 +31,114 @@ export type Database = {
         };
         Relationships: [];
       };
+      cycle_commitments: {
+        Row: {
+          allocation_minutes: number;
+          cycle_id: string;
+          id: string;
+          original_outcomes: string[];
+          original_title: string;
+          owner_id: string;
+          role: string;
+          routine_minutes: number;
+          subquest_id: string;
+        };
+        Insert: {
+          allocation_minutes: number;
+          cycle_id: string;
+          id?: string;
+          original_outcomes: string[];
+          original_title: string;
+          owner_id?: string;
+          role: string;
+          routine_minutes?: number;
+          subquest_id: string;
+        };
+        Update: {
+          allocation_minutes?: number;
+          cycle_id?: string;
+          id?: string;
+          original_outcomes?: string[];
+          original_title?: string;
+          owner_id?: string;
+          role?: string;
+          routine_minutes?: number;
+          subquest_id?: string;
+        };
+        Relationships: [];
+      };
+      cycle_revisions: {
+        Row: {
+          created_at: string;
+          cycle_id: string;
+          id: string;
+          kind: string;
+          owner_id: string;
+          plan: Json;
+          reason: string;
+          revision_no: number;
+        };
+        Insert: {
+          created_at?: string;
+          cycle_id: string;
+          id?: string;
+          kind: string;
+          owner_id?: string;
+          plan: Json;
+          reason: string;
+          revision_no: number;
+        };
+        Update: {
+          created_at?: string;
+          cycle_id?: string;
+          id?: string;
+          kind?: string;
+          owner_id?: string;
+          plan?: Json;
+          reason?: string;
+          revision_no?: number;
+        };
+        Relationships: [];
+      };
+      cycles: {
+        Row: {
+          available_minutes: number;
+          cadence: string;
+          created_at: string;
+          id: string;
+          over_capacity_acknowledged: boolean;
+          owner_id: string;
+          review_date: string;
+          start_date: string;
+          status: string;
+          timezone: string;
+        };
+        Insert: {
+          available_minutes: number;
+          cadence: string;
+          created_at?: string;
+          id?: string;
+          over_capacity_acknowledged?: boolean;
+          owner_id?: string;
+          review_date: string;
+          start_date: string;
+          status?: string;
+          timezone: string;
+        };
+        Update: {
+          available_minutes?: number;
+          cadence?: string;
+          created_at?: string;
+          id?: string;
+          over_capacity_acknowledged?: boolean;
+          owner_id?: string;
+          review_date?: string;
+          start_date?: string;
+          status?: string;
+          timezone?: string;
+        };
+        Relationships: [];
+      };
       decision_events: {
         Row: {
           created_at: string;
@@ -710,6 +818,47 @@ export type Database = {
           p_stage_id: string;
           p_title: string;
         };
+        Returns: string;
+      };
+      compute_review_date: {
+        Args: { p_cadence: string; p_start: string };
+        Returns: string;
+      };
+      cycle_json: {
+        Args: { p_cycle_id: string };
+        Returns: Json;
+      };
+      cycle_outcomes_ok: {
+        Args: { p_outcomes: string[] };
+        Returns: boolean;
+      };
+      cycle_plan: {
+        Args: { p_cycle_id: string };
+        Returns: Json;
+      };
+      cycle_whole_minutes: {
+        Args: { p_value: Json };
+        Returns: number;
+      };
+      get_current_cycle: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      start_cycle: {
+        Args: {
+          p_acknowledge: boolean;
+          p_available_minutes: number;
+          p_cadence: string;
+          p_commitments: Json;
+          p_expected_current_cycle_id: string | null;
+          p_replace_reason?: string | null;
+          p_start_date: string;
+          p_timezone: string;
+        };
+        Returns: Json;
+      };
+      today_in: {
+        Args: { p_timezone: string };
         Returns: string;
       };
       get_commitments: {

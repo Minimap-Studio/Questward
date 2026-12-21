@@ -26,12 +26,17 @@ export default async function Dashboard() {
       <section className="max-w-xl mx-auto space-y-8">
         <ButtonAccount />
         <h1 className="text-3xl md:text-4xl font-extrabold">Dashboard</h1>
-        <Link className="btn btn-primary" href="/dashboard/quests">
-          Your quests
-        </Link>
-        <Link className="btn" href="/dashboard/journal">
-          Journal
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn btn-primary" href="/dashboard/quests">
+            Your quests
+          </Link>
+          <Link className="btn" href="/dashboard/cycle">
+            Your cycle
+          </Link>
+          <Link className="btn" href="/dashboard/journal">
+            Journal
+          </Link>
+        </div>
       </section>
     </main>
   );

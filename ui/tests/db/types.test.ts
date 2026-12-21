@@ -77,6 +77,7 @@ const TS_TYPE: Record<string, string> = {
   integer: "number",
   bigint: "number",
   boolean: "boolean",
+  jsonb: "Json",
 };
 
 type DbColumn = {
