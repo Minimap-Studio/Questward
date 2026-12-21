@@ -401,6 +401,9 @@ const entry = (over: Partial<JournalEntry> = {}): JournalEntry => ({
   result: null,
   lesson: null,
   resumeNote: null,
+  routineId: null,
+  practiceKind: null,
+  actualMinutes: null,
   ...over,
 });
 

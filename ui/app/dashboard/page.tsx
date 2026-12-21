@@ -33,6 +33,9 @@ export default async function Dashboard() {
           <Link className="btn" href="/dashboard/cycle">
             Your cycle
           </Link>
+          <Link className="btn" href="/dashboard/routines">
+            Your routines
+          </Link>
           <Link className="btn" href="/dashboard/journal">
             Journal
           </Link>

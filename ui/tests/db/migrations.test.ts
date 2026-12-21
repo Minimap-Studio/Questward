@@ -105,6 +105,8 @@ describe("migrations", () => {
       "quest_stage_display",
       "quest_stages",
       "quests",
+      "routine_revisions",
+      "routines",
       "skills",
       "stage_criteria",
       "stage_skills",
@@ -164,7 +166,12 @@ describe("migrations", () => {
     "replace_subquest",
     // B006: the one write path for cycles.
     "start_cycle",
-  ];
+    // B010: the only write paths for routines and routine practice.
+    "create_routine",
+    "record_practice",
+    "set_routine_status",
+    "update_routine",
+  ].sort();
 
   it("keep functions security invoker, bar the audited few, with an empty search path", async () => {
     const db = track(await migratedDb());

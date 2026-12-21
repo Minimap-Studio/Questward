@@ -170,6 +170,10 @@ export type JournalEntry = {
   result: string | null;
   lesson: string | null;
   resumeNote: string | null;
+  // Set together, only on practice recorded against a routine (B010).
+  routineId: string | null;
+  practiceKind: "full" | "minimum" | null;
+  actualMinutes: number | null;
 };
 
 export type JournalEntryResponse = { entry: JournalEntry };
