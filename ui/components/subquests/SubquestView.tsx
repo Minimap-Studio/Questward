@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import config from "@/config";
+import ResumeNote from "@/components/journal/ResumeNote";
 import ConfirmDialog from "@/components/quests/ConfirmDialog";
 import { ActivateDialog, ReleaseDialog } from "./CommitmentDialogs";
 import { fieldErrorsOf } from "@/libs/quests/schema";
@@ -12,7 +13,7 @@ import {
   type Milestone,
   type SubquestDetail,
 } from "@/libs/subquests/schema";
-import { call, failureMessage, stagePath, subquestUrl } from "./api";
+import { call, failureMessage, stagePath, subquestPath, subquestUrl } from "./api";
 
 type State =
   | { status: "loading" }
@@ -310,6 +311,8 @@ const SubquestView = ({
           </div>
         )}
       </div>
+
+      <ResumeNote subquestId={subquest.id} signInReturn={subquestPath(questId, stageId, subquestId)} />
 
       <ActivateDialog
         open={dialog === "activate"}

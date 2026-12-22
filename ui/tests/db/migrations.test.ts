@@ -110,6 +110,7 @@ describe("migrations", () => {
       "stage_skills",
       "subquest_decisions",
       "subquest_dependencies",
+      "subquest_resume_points",
       "subquests",
     ]);
   }, 30_000);
@@ -164,7 +165,12 @@ describe("migrations", () => {
     "replace_subquest",
     // B006: the one write path for cycles.
     "start_cycle",
-  ];
+    // B012: the resume point is written only by the trigger and these functions.
+    "clear_resume_note",
+    "journal_resume_sync",
+    "lock_resume_point",
+    "replace_resume_note",
+  ].sort();
 
   it("keep functions security invoker, bar the audited few, with an empty search path", async () => {
     const db = track(await migratedDb());
