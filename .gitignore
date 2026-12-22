@@ -5,6 +5,7 @@ dist/
 coverage/
 .vercel/
 .turbo/
+ui/package-lock.json
 
 # Secrets stay out of git. Commit .env.example with placeholder values instead.
 .env
@@ -13,3 +14,9 @@ coverage/
 
 *.log
 .DS_Store
+
+.agents
+.claude
+.windsurf
+.mcp.json
+skills-lock.json

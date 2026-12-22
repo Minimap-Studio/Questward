@@ -6,6 +6,7 @@ import { Popover, Transition } from "@headlessui/react";
 import { User } from "@supabase/supabase-js";
 import { createClient } from "@/libs/supabase/client";
 import apiClient from "@/libs/api";
+import toast from "react-hot-toast";
 
 // A button to show user some account actions
 //  1. Billing: open a Stripe Customer Portal to manage their billing (cancel subscription, update payment method, etc.).
@@ -31,8 +32,18 @@ const ButtonAccount = () => {
 	}, [supabase]);
 
 	const handleSignOut = async () => {
-		await supabase.auth.signOut();
-		window.location.href = "/";
+		try {
+			const { error } = await supabase.auth.signOut();
+			if (error) throw error;
+		} catch (e) {
+			console.error("Sign-out failed", e?.name);
+			toast.error("Could not sign out. Please try again.");
+			return;
+		}
+
+		// A full page load drops all private state, and replacing the history
+		// entry keeps Back from returning to it.
+		window.location.replace("/");
 	};
 
 	const handleBilling = async () => {

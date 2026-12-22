@@ -1,25 +1,38 @@
 "use client";
 
 import { Dialog, Transition } from "@headlessui/react";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import React from "react";
 
 interface ModalProps {
   isModalOpen: boolean;
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  // Shown as the dialog's heading, which also names the dialog for screen readers.
+  title?: string;
+  // The dialog's content.
+  children?: ReactNode;
+  // False while a request is in flight: Escape, a click outside and the close
+  // button then do nothing, so the dialog cannot vanish with work half done.
+  dismissible?: boolean;
 }
 
 // A simple modal component which can be shown/hidden with a boolean and a function
 // Because of the setIsModalOpen function, you can't use it in a server component.
-const Modal = ({ isModalOpen, setIsModalOpen }: ModalProps) => {
+const Modal = ({
+  isModalOpen,
+  setIsModalOpen,
+  title = "I'm a modal",
+  children = "And here is my content",
+  dismissible = true,
+}: ModalProps) => {
+  const close = () => {
+    if (dismissible) setIsModalOpen(false);
+  };
+
   return (
     <Transition appear show={isModalOpen} as={Fragment}>
-      <Dialog
-        as="div"
-        className="relative z-50"
-        onClose={() => setIsModalOpen(false)}
-      >
+      <Dialog as="div" className="relative z-50" onClose={close}>
         <Transition.Child
           as={Fragment}
           enter="ease-out duration-300"
@@ -46,11 +59,14 @@ const Modal = ({ isModalOpen, setIsModalOpen }: ModalProps) => {
               <Dialog.Panel className="relative w-full max-w-3xl h-full overflow-visible transform text-left align-middle shadow-xl transition-all rounded-xl bg-base-100 p-6 md:p-8">
                 <div className="flex justify-between items-center mb-4">
                   <Dialog.Title as="h2" className="font-semibold">
-                    I&apos;m a modal
+                    {title}
                   </Dialog.Title>
                   <button
+                    type="button"
+                    aria-label="Close"
                     className="btn btn-square btn-ghost btn-sm"
-                    onClick={() => setIsModalOpen(false)}
+                    disabled={!dismissible}
+                    onClick={close}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -63,7 +79,7 @@ const Modal = ({ isModalOpen, setIsModalOpen }: ModalProps) => {
                   </button>
                 </div>
 
-                <section>And here is my content</section>
+                <section>{children}</section>
               </Dialog.Panel>
             </Transition.Child>
           </div>
