@@ -67,10 +67,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: npx --yes "supabase@$SUPABASE_VERSION" db push --dry-run
+        run: npx --yes "supabase@$SUPABASE_VERSION" db push --dry-run --remote
 
       - name: Apply migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: npx --yes "supabase@$SUPABASE_VERSION" db push
+        run: npx --yes "supabase@$SUPABASE_VERSION" db push --remote
