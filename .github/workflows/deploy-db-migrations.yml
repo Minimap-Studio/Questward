@@ -12,7 +12,7 @@ name: Deploy DB Migrations
 # production data in workflow artifacts.
 on:
   push:
-    branches: [main]
+    branches: [develop]
     paths:
       - 'supabase/migrations/**'
       - '.github/workflows/deploy-db-migrations.yml'
